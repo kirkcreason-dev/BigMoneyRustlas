@@ -46,8 +46,8 @@ test('each optional shelf has a reachable jump from a lower platform',()=>{
   }
 });
 
-test('all 48 secrets have a standing surface, trigger once, and award score once',()=>{
-  assert.equal(SECRETS.length,48);assert.equal(new Set(SECRETS.map(s=>s.id)).size,48);
+test('all 60 secrets have a standing surface, trigger once, and award score once',()=>{
+  assert.equal(SECRETS.length,60);assert.equal(new Set(SECRETS.map(s=>s.id)).size,60);
   for(const secret of SECRETS){
     const g=quiet(new Game(secret.chapter));
     assert.ok(g.world.platforms.some(p=>p.y===secret.y&&secret.x>p.x&&secret.x<p.x+p.w),secret.id);

@@ -2,8 +2,14 @@ import { SOUND_ASSETS } from './sound-bank.js';
 import { THEME_ASSET } from './music.js?v=3.1.2';
 
 const limit=(n,a,b)=>Math.max(a,Math.min(b,n));
-export function soundScene(game){return game?.world.def.training?'woodland':game?.world.def.bg==='bg_saloon'?'saloon':game?.world.def.bg==='bg_town'?'town':'desert';}
+export function soundScene(game){return game?.world.def.training?'woodland':['bg_saloon','bg_cellar'].includes(game?.world.def.bg)?'saloon':game?.world.def.bg==='bg_town'?'town':'desert';}
 export function soundCue(type,data={}){
+  if(type==='obstacle-warn')return data.kind==='keg'?'brush':data.kind==='anvil'?'warning_high':'warning_low';
+  if(type==='obstacle-break')return data.kind==='anvil'?'slam':data.kind==='keg'?'brush':'slap_hit';
+  if(type==='obstacle-blast')return 'slam';
+  if(type==='obstacle-return')return 'ricochet';
+  if(type==='deal-flip')return 'brush';
+  if(type==='deal-match')return 'relic';
   if(type==='impact')return data.weapon==='slap'?'slap_hit':data.weapon==='stomp'?'land':'bullet_hit';
   if(type==='footstep')return `step_${data.surface==='wood'?'wood':'dirt'}${data.variant%3||0}`;
   if(type==='enemy-shot')return data.kind==='axe'?'pie_throw':'enemy_shot';
@@ -90,6 +96,13 @@ export class SoundEngine {
     const gains={shoot:.83,slap:.48,'slap-extend':.78,'slap-recoil':.55,impact:.80,guard:.26,rally:.55,'clean-dodge':.9,footstep:.27,land:.46,jump:.4,roll:.43,coin:.50,'enemy-shot':.59,'boss-tell':.83,hurt:.77,death:.65,click:.48};
     const rate=['shoot','enemy-shot','footstep','impact','coin','land'].includes(type)?1+(Math.random()-.5)*.09:1;
     this.play(cue,{gain:(gains[type]??.65)*distant,rate,pan});
+    if(type==='obstacle-blast'&&data.kind==='keg'){
+      this.play('revolver',{at:t+.016,gain:.66,rate:.62,pan});
+      this.play('kick',{at:t+.045,gain:.8,rate:.68,pan});
+      this.duckMusic(.46,.35);
+    }
+    if(type==='obstacle-blast'&&data.kind==='anvil')this.play('ricochet',{at:t+.02,rate:.77,pan,gain:.5});
+    if(type==='obstacle-warn'&&data.kind==='keg')this.play('warning_low',{gain:.64,pan});
     if(type==='stash')this.play('coin',{at:t+.09,gain:.65,pan});
     if(type==='high-noon'){this.play('hand_snap',{at:t+.06,gain:.7});this.duckMusic(.4,.6);}
     if(type==='clean-dodge')this.play('harmonic',{at:t+.025,gain:.32,rate:1.5,pan,duration:.35});

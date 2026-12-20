@@ -1,6 +1,7 @@
 // Sprite frames are source rectangles in original transparent atlases.
 // J and Shaggy references were authorized by the project owner; other likenesses are excluded.
 export const ASSETS={
+  crooked:'art/crooked-deck.png',bg_cellar:'art/hatchetman-cellar.png',bg_burial:'art/burial-road.png',
   logo:'art/title-wordmark.png',studio:'art/creaso-norse.png',
   title:'art/title-frontier.png',bg_island:'art/desert.png',bg_town:'art/town.png',bg_saloon:'art/saloon.png',bg_hideout:'art/hideout.png',bg_woodland:'art/woodland.png',
   hero:'art/sugar-wolf.png',outlaws:'art/outlaws.png',bosses:'art/bosses.png',terrain:'art/terrain.png',hack:'art/hack-benjamin.png',pimp:'art/pimp-hand.png',elastic:'art/pimp-hand-elastic.png',props:'art/frontier-props.png',secretProps:'art/frontier-secrets.png',details:'art/frontier-details.png',walk:'art/sugar-walk.png',foot:'art/the-foot.png',gunslingers:'art/gunslingers.png'
@@ -81,3 +82,7 @@ Object.assign(FRAMES.prop_coffin,{x:850,w:260});
 Object.assign(FRAMES.prop_horseshoe,{x:456,w:300});
 Object.assign(FRAMES.prop_glove,{x:1220,w:310});
 Object.assign(FRAMES.prop_coin,{x:805,w:330});
+
+// Crooked Deck is a transparent, three-column sheet with isolated silhouettes.
+['barricade','wheel','keg','anvil','card','chip'].forEach((name,i)=>
+  frame('trail_'+name,'crooked',i%3*512,Math.floor(i/3)*512,512,512));

@@ -34,6 +34,8 @@ const read=name=>readFile(path.join(root,name),'utf8');
 const strip=code=>code.replace(/^import .*?;\s*$/gm,'').replace(/\bexport /g,'');
 const wrap=(code,names)=>`const {${names}}=(()=>{\n${strip(code)}\nreturn {${names}};})();\n`;
 const secrets=wrap(await read('src/secrets.js'),'SECRETS,secretById');
+const deal=wrap(await read('src/deal.js'),'DECK,TABLES,makeDeal,turnCard,clearMiss,bankDeal,deckCount,marshalEarned,claimDiscovery,validDealRecords');
+const obstacles=wrap(await read('src/obstacles.js'),'makeObstacles,stepObstacles,hitObstacle');
 const core=wrap(await read('src/core.js'),'Game,RELOAD_ZONE,gunStats,startRematch,recordRematch,BOUNTIES,bountyProgress,SLAP_DURATION,slapPose,slapReach,CHAPTERS,ENEMIES,BOSSES,UPGRADES,DIFFICULTIES,WIDTH,HEIGHT,FLOOR,clamp,defaultSave,sanitizeSave,settleRun,purchase');
 let assetSource=await read('src/assets.js');
 assetSource=assetSource.replace(/export const ASSETS=\{[\s\S]*?\n\};/,`export const ASSETS=${JSON.stringify(data)};`);
@@ -57,7 +59,7 @@ for(const id of ${JSON.stringify(backgrounds.map(([id])=>id))}){
   document.documentElement.style.setProperty('--asset-'+id,'url("'+ASSETS[id]+'")');
 }
 `;
-const script=`(()=>{\n${secrets}${core}${assets}${presentation}${viewport}${soundBank}${audioSource}${configure}${strip(await read('game.js'))}\n})();`;
+const script=`(()=>{\n${secrets}${deal}${obstacles}${core}${assets}${presentation}${viewport}${soundBank}${audioSource}${configure}${strip(await read('game.js'))}\n})();`;
 const icon='data:image/svg+xml;base64,'+(await readFile(path.join(root,'icon.svg'))).toString('base64');
 const fontLicense=(await read('fonts/OFL.txt')).replaceAll('--','—');
 let html=(await read('index.html')).replace(/<link rel="stylesheet" href="src\/controls\.css(?:\?[^"]*)?">/,'').replace(/<link rel="stylesheet" href="style\.css(?:\?[^"]*)?">/,`<!-- Bundled Rye font license:\n${fontLicense}\n--><style>${css}</style>`).replace('href="icon.svg"',`href="${icon}"`).replace(/<script type="module" src="game\.js(?:\?[^"]*)?"><\/script>/,`<script>${script}</script>`);

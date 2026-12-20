@@ -1,4 +1,6 @@
-import { SECRETS } from './secrets.js';
+import { SECRETS } from './secrets.js?v=3.3.0';
+import { makeObstacles, stepObstacles, hitObstacle } from './obstacles.js?v=3.3.0';
+import { validDealRecords } from './deal.js?v=3.3.0';
 // The simulation is independent of the browser: the same code runs in tests.
 export const SLAP_DURATION=.38;
 export function slapPose(action){const t=SLAP_DURATION-action;return t<.045?'windup':t<.10?'launch':t<.21?'extend':t<.29?'recoil':'recover';}
@@ -53,11 +55,11 @@ export const LEGACY_CHAPTER_MAP=[0,1,2,4,6,7,9,10,12];
 const old=ORIGINAL_CHAPTERS.map((c,i)=>({...c,route:i+1,baseLength:c.length,length:c.boss?c.length:c.length+2200,par:c.par+(c.boss?0:65)}));
 old[3]={...old[3],quote:'He deals in lead. You collect.',story:'Dusty Poot is guarding the saloon ledger with a loaded revolver. Force him to fire, cross his line, and strike while he reloads.',objective:'Defeat Poot. Dodge his crossfire.',enemies:['pie','gunhand']};
 old[7]={...old[7],meleeOnly:false,duel:true,quote:'Two hits. One street. No excuses.',story:'Sanchez taught Sugar to trust his other hand. Now it holds a borrowed six-shooter. Chips clears the street for a brutally fast pistol duel. Read his aim, move before the shot, and fire during his reload.',objective:'Two hits kill you. Borrowed six-shooter: 6 rounds, 0.65-second reload. Your purchased gear is stored safely for other chapters. High Noon is disabled.',par:180};
-const side=(route,name,place,bg,enemies,story,objective)=>({route,name,place,bg,enemies,story,objective,quote:'Mud Bug keeps its receipts in shallow graves.',ground:bg==='bg_hideout'?'ground_rock':'ground_wood',accent:'#bd8653',length:6400,par:170});
+const side=(route,name,place,bg,enemies,story,objective)=>({route,name,place,bg,enemies,story,objective,quote:'Mud Bug keeps its receipts in shallow graves.',ground:['bg_hideout','bg_burial'].includes(bg)?'ground_rock':'ground_wood',accent:'#bd8653',length:6400,par:170});
 export const CHAPTERS=[old[0],old[1],
   side(9,'The Gold Road','CHIPS’ TOLL DEPOT','bg_hideout',['gunhand','foot','bandit'],'Every road into Mud Bug pays Chips. Sugar follows the stolen gold into a shuttered toll depot. The receipts name Raw Stank as the collector. Find a way out before his crew seals the road.','Break through the toll depot and find Stank.'),
-  old[2],side(10,'Under the Hatchetman','THE SALOON CELLAR','bg_saloon',['pie','foot','gambler'],'Stank falls, but the saloon doors are barred. An unpaid bartender points Sugar toward the cellar. Poot’s men are moving the town ledger upstairs. Cut through the barrels and intercept it.','Reach the saloon floor through the cellar.'),
-  old[3],old[4],side(11,'The Dead Man’s Road','MUD BUG BURIAL GROUND','bg_town',['ghost','gunhand','bruiser'],'The ledger exposes Chips’ last hired killer. Tank has turned the cemetery road into a shooting gallery. Sugar follows the fresh boot tracks. The undertaker has already measured him.','Cross the burial road and confront Tank.'),
+  old[2],side(10,'Under the Hatchetman','THE SALOON CELLAR','bg_cellar',['pie','foot','gambler'],'Stank falls, but the saloon doors are barred. An unpaid bartender points Sugar toward the cellar. Poot’s men are moving the town ledger upstairs. Cut through the barrels and intercept it.','Reach the saloon floor through the cellar.'),
+  old[3],old[4],side(11,'The Dead Man’s Road','MUD BUG BURIAL GROUND','bg_burial',['ghost','gunhand','bruiser'],'The ledger exposes Chips’ last hired killer. Tank has turned the cemetery road into a shooting gallery. Sugar follows the fresh boot tracks. The undertaker has already measured him.','Cross the burial road and confront Tank.'),
   old[5],old[6],side(12,'The Other Hand','THE ROAD BACK TO MUD BUG','bg_town',['foot','bandit','gunhand'],'Sanchez’s lesson is done. Sugar takes a spare revolver in his trained hand and rides back through Chips’ last patrols. Practice the draw. The final street allows exactly two mistakes.','Return to Mud Bug with the other hand ready.'),old[7]
 ].map((c,i)=>({...c,act:i<4?'I · A BADGE IN THE DUST':i<9?'II · CHIPS OWNS THE NIGHT':'III · THE OTHER HAND',after:[
 'Mud Bug is ahead. Its welcome committee has loaded up.',
@@ -105,7 +107,7 @@ export function gunStats(items={},duel=false){
   return {maxAmmo:duel?6:items.cylinder?8:6,reloadDuration:duel?.65:items.reload?.78:1.2};
 }
 
-export function defaultSave() { return {version:3,unlocked:1,coins:0,items:{},best:{},rematches:{},secrets:[],bounties:[],settings:{difficulty:'outlaw',sound:true,music:true,soundVolume:80,musicVolume:55,motion:true,touch:false},run:null,beaten:false}; }
+export function defaultSave() { return {version:3,unlocked:1,coins:0,items:{},best:{},rematches:{},deals:{},secrets:[],bounties:[],settings:{difficulty:'outlaw',sound:true,music:true,soundVolume:80,musicVolume:55,motion:true,touch:false},run:null,beaten:false}; }
 export function sanitizeSave(raw) {
   const s=defaultSave(); if (!raw || typeof raw!=='object') return s;
   const int=(n,max=1e7)=>Number.isFinite(n)?clamp(Math.floor(n),0,max):0;
@@ -124,6 +126,7 @@ export function sanitizeSave(raw) {
       if(ms>0)s.rematches[key]=ms;
     }
   }
+  s.deals=validDealRecords(raw.deals,s.secrets);
   if(raw.settings && typeof raw.settings==='object') {
     if(DIFFICULTIES[raw.settings.difficulty]) s.settings.difficulty=raw.settings.difficulty;
     for(const k of ['soundVolume','musicVolume'])if(Number.isFinite(raw.settings[k]))s.settings[k]=clamp(raw.settings[k],0,100);
@@ -134,7 +137,9 @@ export function sanitizeSave(raw) {
     const world=buildLevel(r.chapter), cp=world.checkpoints.find(c=>c.x===r.checkpoint);
     if(cp || r.checkpoint===100) {
       const validPickups=new Set(world.pickups.map(p=>p.id)), validEnemies=new Set(world.enemies.map(e=>e.id));
-      s.run={chapter:r.chapter,checkpoint:r.checkpoint,time:int(r.time,86400),duelTime:int(r.duelTime??r.time,86400),quickLoads:int(r.quickLoads),deaths:int(r.deaths,9999),hits:int(r.hits,99999),
+      const obstacles=makeObstacles(r.chapter);
+      const clearedObstacles=obstacles.filter(o=>Array.isArray(r.clearedObstacles)&&r.clearedObstacles.includes(o.id)).map(o=>o.id);
+      s.run={chapter:r.chapter,clearedObstacles,checkpoint:r.checkpoint,time:int(r.time,86400),duelTime:int(r.duelTime??r.time,86400),quickLoads:int(r.quickLoads),deaths:int(r.deaths,9999),hits:int(r.hits,99999),
         collected:Array.isArray(r.collected)?[...new Set(r.collected.filter(id=>validPickups.has(id)))]:[],
         killed:Array.isArray(r.killed)?[...new Set(r.killed.filter(id=>validEnemies.has(id)))]:[], difficulty:DIFFICULTIES[r.difficulty]?r.difficulty:s.settings.difficulty,
         smashed:Array.isArray(r.smashed)?[...new Set(r.smashed.filter(id=>world.stashes.some(c=>c.id===id)))]:[],noon:int(r.noon,100),noonUses:int(r.noonUses,9999),
@@ -197,7 +202,10 @@ export function buildLevel(chapterIndex) {
   const positions=chapter===1?[850,1580,2100,2770,3330,4040,4520]:chapter===2?[810,1490,2050,2810,3330,4010,4630,5000]:chapter===5?[720,1320,2010,2670,3160,3900,4440,4970,5400]:[740,1380,2020,2740,3230,3980,4500,5030,5500];
   positions.forEach((x,i)=>foe(def.enemies[i%def.enemies.length],x));
   if(chapter===1) {
-    signs.push({x:100,text:'A / D to move · SPACE to jump. Follow the gold.'},{x:570,text:'Break gold stashes with J / K. Charge High Noon, then press Q.'},{x:940,text:'Hold jump a little longer to clear the gap.'},{x:1480,text:'Wells refill your health and save your place.'},{x:2590,text:'SHIFT to dodge through danger. K returns enemy bullets.'});
+    signs.push({x:100,text:'A / D to move · SPACE to jump. Follow the gold.'},{x:570,text:'Shoot, slap or roll through red boards. J / K breaks gold stashes.'},{x:940,text:'Hold jump a little longer to clear the gap.'},{x:1480,text:'Wells refill your health and save your place.'},{x:2470,text:'SHIFT to dodge through danger. K returns enemy bullets.'},
+      {x:2850,text:'Slap a keg to put it out. Shoot it to light the fuse.'},
+      {x:3960,text:'Red cards tell who rigged the game. Look up.'},
+      {x:4420,text:'Slap a wheel back into the gang.'});
   } else if(chapter===7) signs.push({x:100,text:'Your gun hand needs rest. K / slap is your weapon.'},{x:600,text:'Slap just before a bullet hits to return it.'});
   else signs.push({x:100,text:def.objective});
   // Extra patrols and two new road sections retain earlier pickup/enemy IDs.
@@ -231,6 +239,8 @@ export class Game {
     this.noon=0;this.noonTime=0;this.noonUses=0;this.smashed=new Set();this.defeats=[];this.viewWidth=WIDTH;
     Object.assign(this,gunStats(items,this.world.def.duel));this.ammo=this.maxAmmo;this.reload=0;this.reloadAttempted=false;this.quickLoads=0;this.shots=[];this.particles=[];this.events=[];this.texts=[];
     this.time=0;this.duelTime=0;this.arenaOnly=false;this.deaths=0;this.hits=0;this.coins=0;this.relics=0;this.kills=0;this.checkpoint=100;this.complete=false;this.dead=false;this.deathTimer=0;this.shake=0;this.hurtFlash=0;this.impacts=[];this.cam=0;this.camY=0;this.lastSign='';this.combo=0;this.bestCombo=0;this.parries=0;this.comboTimer=0;this.score=0;this.collected=new Set();this.killed=new Set();
+    this.clearedObstacles=new Set(saved?.clearedObstacles||[]);
+    this.obstacles=makeObstacles(chapter,this.clearedObstacles);
     if(saved) this.restore(saved);
   }
   emit(type,data={}) { this.events.push({type,...data}); }
@@ -249,7 +259,7 @@ export class Game {
     for(const c of this.world.checkpoints)c.hit=c.x<=this.checkpoint;
     this.player.x=this.checkpoint;this.player.y=FLOOR-this.player.h;this.cam=Math.max(0,this.player.x-400);
   }
-  snapshot() { return {chapter:this.chapter,checkpoint:this.checkpoint,time:Math.floor(this.time),duelTime:Math.ceil(this.duelTime-1e-8),quickLoads:this.quickLoads,deaths:this.deaths,hits:this.hits,collected:[...this.collected],killed:[...this.killed],difficulty:this.settings.difficulty,coins:this.coins,smashed:[...this.smashed],noon:this.noon,noonUses:this.noonUses,score:this.score,bestCombo:this.bestCombo,parries:this.parries,bossDefeated:!!this.world.boss?.dead}; }
+  snapshot() { return {chapter:this.chapter,checkpoint:this.checkpoint,time:Math.floor(this.time),duelTime:Math.ceil(this.duelTime-1e-8),quickLoads:this.quickLoads,deaths:this.deaths,hits:this.hits,collected:[...this.collected],killed:[...this.killed],difficulty:this.settings.difficulty,coins:this.coins,clearedObstacles:[...this.clearedObstacles],smashed:[...this.smashed],noon:this.noon,noonUses:this.noonUses,score:this.score,bestCombo:this.bestCombo,parries:this.parries,bossDefeated:!!this.world.boss?.dead}; }
   chargeNoon(amount){
     if(this.world.def.duel||this.noonTime>0||this.dead||this.complete)return;
     const old=this.noon;this.noon=clamp(this.noon+amount*(this.items.charge?1.25:1),0,100);
@@ -306,6 +316,7 @@ export class Game {
     if(fall)this.resetPosition();else{p.vx=(p.x<sourceX?-1:1)*260;p.vy=-250;}
   }
   resetPosition() {
+    this.obstacles=makeObstacles(this.chapter,this.clearedObstacles);
     const p=this.player;p.x=this.checkpoint;p.y=FLOOR-p.h;p.vx=0;p.vy=0;p.invuln=1.5;p.roll=0;p.action=0;p.slapCD=0;p.slapHits=new Set();p.jumps=0;p.ground=false;p.coyote=0;p.jumpBuffer=0;p.rollBuffer=0;p.slapBuffer=0;p.fireBuffer=0;this.shots=[];
     const b=this.world.boss;if(b&&!b.dead){this.world.boss=buildLevel(this.chapter).boss;this.duelTime=0;}
     p.rollCD=0;p.fireCD=0;this.noonTime=0;this.camY=0;this.ammo=this.maxAmmo;this.reload=0;this.cam=Math.max(0,p.x-400);
@@ -370,6 +381,7 @@ export class Game {
     if(elapsed>=.21&&!p.slapRecoiled){p.slapRecoiled=true;this.emit('slap-recoil');}
     const range=slapReach(p.action,this.items.slap);if(!range)return;
     const hit={x:p.dir>0?p.x+p.w/2:p.x+p.w/2-range,y:p.y-55,w:range,h:p.h+34};
+    hitObstacle(this,hit,'slap');
     for(const e of this.world.enemies)if(!e.dead&&!p.slapHits.has(e)&&overlaps(hit,e)){p.slapHits.add(e);this.damageEnemy(e,(this.items.slap?3:2)+(this.noonTime>0?1:0),'slap');}
     const b=this.world.boss;if(b&&!b.dead&&b.active&&b.flash<=.15&&!p.slapHits.has(b)&&overlaps(hit,b)){p.slapHits.add(b);this.damageBoss((this.items.slap?3:2)+(this.noonTime>0?1:0),'slap');}
     for(const c of this.world.stashes)if(!c.broken&&overlaps(hit,c))this.breakStash(c);
@@ -399,7 +411,7 @@ export class Game {
       if(q.oneWay&&input.down&&!bowing)continue;
       if(p.vy>=0&&oldY+p.h<=q.y+3&&p.y+p.h>=q.y){p.y=q.y-p.h;p.vy=0;p.ground=true;p.jumps=0;}
     }
-    const surface=['bg_town','bg_saloon'].includes(this.world.def.bg)?'wood':'dirt';
+    const surface=['bg_town','bg_saloon','bg_cellar'].includes(this.world.def.bg)?'wood':'dirt';
     if(p.ground&&!wasGround&&fallSpeed>240){p.landing=.16;this.emit('land',{surface});this.effect(p.x+21,p.y+p.h,'#bfa078',7);}
     if(p.ground&&p.roll<=0){p.stepDistance=(p.stepDistance||0)+Math.abs(p.x-previousX);if(p.stepDistance>82){p.stepDistance%=82;p.stepCount=(p.stepCount||0)+1;this.emit('footstep',{surface,variant:p.stepCount%3});this.effect(p.x+21,p.y+p.h,'#bfa07888',2);}}
     const b=this.world.boss;
@@ -528,6 +540,7 @@ export class Game {
         s.x+=s.vx*dt/steps;s.y+=s.vy*dt/steps;
         const box={x:s.x-s.r,y:s.y-s.r,w:s.r*2,h:s.r*2};
         if(s.friendly){
+          if(hitObstacle(this,box,s.kind==='return'?'return':'bullet')){s.gone=true;break;}
           for(const e of this.world.enemies)if(!e.dead&&!s.hitIds?.has(e.id)&&overlaps(box,e)){this.damageEnemy(e,s.damage||1);s.hitIds??=new Set();s.hitIds.add(e.id);if(s.pierce>0)s.pierce--;else s.gone=true;break;}
           for(const c of this.world.stashes)if(!s.gone&&!c.broken&&overlaps(box,c)){this.breakStash(c);s.gone=true;}
           const b=this.world.boss;if(!s.gone&&b?.active&&!b.dead&&overlaps(box,b)){
@@ -581,11 +594,12 @@ export class Game {
       const near=Math.abs(p.x+p.w/2-s.x)<76&&Math.abs(p.y+p.h-s.y)<42;
       if(!near){s.hold=0;continue;}
       prompt=s.action==='slap'?'K · SLAP SOMETHING SUSPICIOUS':s.action==='down'?'HOLD DOWN · PAY YOUR RESPECTS':'E · INSPECT';
+      if(s.card)prompt=s.action==='slap'?'K · SLAP THE CARD':s.action==='down'?'HOLD DOWN · BOW TO THE CARD':'E · TURN THE CARD';
       const act=s.action==='interact'?input.interact:s.action==='slap'?input.slap:input.down;
       if(act)s.hold+=dt;else s.hold=0;
       if(s.hold>=(s.action==='down'?1.2:dt)){
         s.found=true;s.fx=4;this.score+=150;this.effect(s.x,s.y-35,'#e4c777',24);
-        this.emit('secret',{id:s.id,name:s.name,text:s.text});prompt='';
+        this.emit('secret',{id:s.id,name:s.name,text:s.text,card:s.card});prompt='';
       }
     }
     if(prompt!==this.secretPrompt){this.secretPrompt=prompt;this.emit('secret-prompt',{text:prompt});}
@@ -625,7 +639,12 @@ export class Game {
     this.time+=dt;this.comboTimer-=dt;if(this.comboTimer<=0)this.combo=0;
     this.move(dt,input);if(this.dead)return;
     for(const e of this.world.enemies)this.updateEnemy(e,dt);
-    if(this.dead)return;this.updateBoss(dt);if(this.dead)return;this.updateSlap();if(this.complete)return;this.updateShots(dt);if(this.dead||this.complete)return;this.updatePickups(dt);this.updateSecrets(dt,input);
+    if(this.dead)return;this.updateBoss(dt);if(this.dead)return;this.updateSlap();if(this.complete)return;this.updateShots(dt);
+    if(this.dead||this.complete)return;
+    stepObstacles(this,dt);
+    if(this.dead)return;
+    this.updatePickups(dt);
+    if(!this.complete)this.updateSecrets(dt,input);
     this.updateCamera(dt);
   }
 }
@@ -636,7 +655,7 @@ export function startRematch(save,chapter){
   g.arenaOnly=true;
   g.player.x=g.world.boss.arena-60;
   for(const key of ['enemies','checkpoints','signs','stashes','pickups'])g.world[key]=[];
-  g.secrets=[];
+  g.secrets=[];g.obstacles=[];
   g.updateCamera();
   return g;
 }
