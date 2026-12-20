@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,CHAPTERS,FLOOR,defaultSave,purchase,settleRun} from '../src/core.js';
+import {Game,CHAPTERS,FLOOR,defaultSave,purchase,settleRun,BOUNTIES,bountyProgress} from '../src/core.js';
 
 // An input-only player exercises the entire campaign. It cannot change health,
 // teleport, grant gold, unlock chapters, or damage an enemy directly.
@@ -33,6 +33,7 @@ test('the twelve-chapter campaign can be completed using earned upgrades and nor
       g.step(1/60,input);g.events=[];
     }
     assert.ok(g.complete,`Chapter ${chapter}: ${g.world.def.name}; ${g.deaths} deaths`);
+    if(chapter===12){assert.ok(g.duelTime>0&&g.duelTime<=90,`Winning attempt took ${g.duelTime}s`);assert.ok(bountyProgress(BOUNTIES.find(b=>b.id==='12-time'),g).earned);}
     assert.ok(settleRun(save,g));assert.ok(save.coins>=0);
   }
   assert.ok(save.beaten);assert.equal(save.unlocked,CHAPTERS.length);

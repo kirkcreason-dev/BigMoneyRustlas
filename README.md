@@ -27,6 +27,15 @@ Publish the contents of `dist/` for the web edition. The single HTML edition is 
 
 The campaign adapts the film into an arcade route. Boss attack patterns, platform routes, side encounters, jokes, and many props are original game inventions. It is not a scene-by-scene recreation.
 
+## New in version 3.2.0
+
+- **Boss rematches** unlock as you reach chapters 4, 6, 9 and 12. Enter from Chapter select or Practice boss. Keep a personal best per boss and difficulty. Practice leaves your campaign checkpoint, gold, bounties and site awards untouched.
+- **Quick reload** gives you one try per reload. Press R, LB or Reload as the meter crosses gold to refill instantly. A miss takes the usual time. Roll through a shot for a Close Call and 14 base High Noon charge once per roll.
+- **Showdowns** keep both fighters in frame. Stank’s armored rush leads into a marked leap and shockwave. Poot retreats as he fires and sneaks a fourth low shot into his late sweep. Return Tank’s rounds or strike between volleys. Blue armor stops ordinary rounds. Green signals an opening. Shots fired on cue stay valid in flight.
+- **Chips** still wins in two hits. Aim lines forecast his locked shot or spread. His borrowed six-shooter has a fixed 0.65-second reload. The 90-second bounty is optional and only counts the winning attempt.
+- **Trail and store** show checkpoint markers, route progress, active ammunition and reload time. Backtracking preserves your furthest well. Slide your thumb between directions while shooting. The mobile layout follows toolbar and rotation changes.
+- Preparing one sprite sheet at a time reduces temporary image memory. The offline edition uses local image URLs for the title and ending backgrounds.
+
 ## Theme music in version 3.1.2
 
 The owner-selected `audio/theme.m4a` is now the main gameplay music. It loops at its original speed, resumes after pausing, follows Music on/off and volume, and ducks briefly for important effects. Settings > Test music plays a preview of this exact recording. The theme is copied into the web export and embedded in the offline edition; both source/full ZIPs include the original file. The synthesized guitar score is only a fallback if the theme cannot be decoded.
@@ -50,7 +59,7 @@ High Noon has a dedicated charge button, and Shoot, Slap and Dodge show readines
 - 18 permanent upgrades, three times the previous store, with actual effects on ammunition, firing, movement, healing, parries, loot and High Noon. All equipment bonuses and High Noon are suspended during the final duel.
 - Chips is a fast two-hit pistol duel on every difficulty. Aim locks before the shot. Fire during his attack/reload opening, move on the warning, and dodge the incoming rounds. His second phase draws faster. Each bullet deals one hit; the elastic slap cannot damage him.
 - 48 persistent secrets with original jokes around the authorized characters and props; 36 gold stashes, 36 bounties and 36 lost badges. Three bounties per chapter pay once after completion.
-- Darker playfields, clearer act labels and chapter outcomes, cached prop sprites, and a music preview in Settings. The original synthesized guitar score remains; the inherited film recording is excluded.
+- Darker playfields, clearer act labels and chapter outcomes, cached prop sprites, and a music preview in Settings.
 
 Version-2 saves migrate their chapter records, unlocked progress, bounties and checkpoints to the expanded route. Existing discovery IDs stay stable. Checkpoint saves retain upgraded stash payouts. The complete build and art prompts are documented in `docs/FRONTIER.md` and `docs/FRONTIER_ART.md`.
 
@@ -62,7 +71,7 @@ Short taps on fire, slap, and dodge are remembered for 120 ms so an almost-ready
 
 Checkpoint saves retain earned score, best streak, parry totals, and defeated bosses. Old version-2 saves still load. Fatal hits cannot collect a health pack, trigger a checkpoint, or finish a chapter in the same frame. Reduced-motion preferences also suppress camera shake, impact accents, and invulnerability flicker.
 
-Artwork preparation caches shared crops across animation aliases. Terrain and backgrounds are cached at their playfield size; canvas backing resolution is capped at 1920×1080, and the game avoids duplicate drawing between simulation steps. HUD updates are capped at 20 Hz and progress bars use transforms. Run `tests/render-browser.html` through the local server to compare all crops and measure preparation time. See `docs/QUALITY.md` for checks and limitations.
+Artwork preparation caches shared crops across animation aliases. Terrain and backgrounds are cached at their playfield size; canvas backing resolution is capped at 1920×1080, and the game avoids duplicate drawing between simulation steps. The HUD updates at 20 Hz between encounters and follows the simulation during reloads and boss fights. Progress bars use transforms. Run `tests/render-browser.html` through the local server to compare all crops and measure preparation time. See `docs/QUALITY.md` for checks and limitations.
 
 ## Studio intro
 
@@ -93,7 +102,7 @@ The inherited `img/` directory and other files in `audio/` are retained as sourc
 
 ## Validation
 
-44 automated tests cover an input-only playthrough of all twelve chapters with earned upgrades, platform and gap reachability, all 48 secrets, ammunition/reload, parrying, elastic reach and one-hit-per-swing timing, collision, boss patterns, death/checkpoint recovery, save validation, rewards, purchases, stashes, High Noon duration and melee restrictions, bounty persistence, audio file integrity, cue timing, and volume settings. Browser review covers the illustrated title/story screens, gameplay and controls, pause/settings, clean sprite boundaries, and portrait/landscape layouts. Physical controller and real phone testing remain outstanding.
+59 automated tests cover an input-only playthrough of all twelve chapters with earned upgrades, platform and gap reachability, all 48 secrets, rematch isolation, boss camera framing, quick reloads, close calls, ammunition, parrying, elastic reach and one-hit-per-swing timing, collision, boss patterns, death/checkpoint recovery, save validation, rewards, purchases, stashes, High Noon duration and melee restrictions, bounty persistence, audio file integrity, cue timing, and volume settings. Browser review covers the illustrated title/story screens, gameplay and controls, pause/settings, clean sprite boundaries, and portrait/landscape layouts. Physical controller and real phone testing remain outstanding.
 
 ## Art and authorization
 
@@ -102,3 +111,9 @@ See `docs/OG_STYLE.md` for the current style references and exact built-in Image
 ## Full ZIP and sound design
 
 After `npm run build`, run `python3 scripts/package-release.py` for full-game and source ZIPs in `dist/packages/`. The packager and optional `python3 scripts/design-sounds.py` regeneration step need Python 3 and use only its standard library. Settings has independent effects/music volume sliders and a **Test sounds** preview.
+
+## Mobile and duel fixes in version 3.1.3
+
+The standalone game follows the browser’s visible viewport. The embedded game follows its iframe. Short portrait screens use a compact status area while retaining 64px controls. The companion JCWLUNACY change fits the shared game window to Safari’s visible viewport, restores page position after closing, and reserves a separate return bar (a side rail in short landscape). Membership checks remain unchanged.
+
+Chapter 12 explicitly identifies its borrowed six-shooter: six rounds, a 0.65-second reload, and two hits to lose. Purchases remain owned and apply in other chapters. The optional 90-second bounty measures each duel attempt from Chips activating until his defeat. You can still finish the game after 90 seconds. See [mobile verification](docs/MOBILE_QA.md).

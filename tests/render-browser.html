@@ -5,7 +5,7 @@
 <button id="run">Run artwork checks</button><pre id="result" role="status">Ready</pre><canvas id="preview" width="1200" height="680" aria-label="Cached character and terrain preview"></canvas>
 <script type="module">
 import {ASSETS,FRAMES} from '../src/assets.js';
-import {prepareArtwork,canvasSize} from '../src/presentation.js';
+import {prepareArtwork,prepareScenery,canvasSize} from '../src/presentation.js';
 const out=document.querySelector('#result'),button=document.querySelector('#run');
 button.onclick=async()=>{
   button.disabled=true;out.textContent='Loading original sprite atlases…';
@@ -21,6 +21,8 @@ button.onclick=async()=>{
     }return crops;};
     const start=performance.now(),expected=baseline(),baselineMs=performance.now()-start;
     const cachedStart=performance.now(),actual=await prepareArtwork(images,FRAMES),cachedMs=performance.now()-cachedStart;
+    const {tiles}=prepareScenery(images,actual.crops);
+    if(Object.keys(tiles).length!==8||Object.values(tiles).some(tile=>!tile.width||!tile.height))throw Error('Missing terrain');
     let checked=0;const unique=new Set();
     for(const [name,crop]of Object.entries(actual.crops)){
       if(JSON.stringify(crop)!==JSON.stringify(expected[name]))throw Error('Crop changed: '+name);
@@ -33,7 +35,7 @@ button.onclick=async()=>{
     const c=document.querySelector('#preview').getContext('2d');c.clearRect(0,0,1200,680);
     const names=['rl_sugarwolf_gun_idle','rl_sugarwolf_gun_shoot','pimp_windup','pimp_recover','bstank_1','bpoot_1','btank_1','bchips_1','hack_idle','pimp_extend'];
     names.forEach((name,i)=>{const view=actual.views[name],h=i===9?170:200,w=h*view.width/view.height,x=i===9?40:(i%5)*240+20,y=i===9?480:Math.floor(i/5)*230+20;c.drawImage(view,x,y,w,h);});
-    out.textContent=`PASS: ${checked} exact matching crops; ${unique.size} transparent sprite buffers.\nAlpha scans: ${checked} → ${actual.scans} (${Math.round((1-actual.scans/checked)*100)}% fewer).\nOriginal scan loop: ${baselineMs.toFixed(1)} ms. New full preparation, including canvas copies and cooperative yields: ${cachedMs.toFixed(1)} ms.\n4K retina backing: ${JSON.stringify(canvasSize(3840,2160,2))}.\nNo source artwork changed.`;
+    out.textContent=`PASS: ${checked} exact matching crops, 8 terrain tiles, ${unique.size} transparent sprite buffers.\nAlpha scans: ${checked} → ${actual.scans} (${Math.round((1-actual.scans/checked)*100)}% fewer).\nOriginal scan loop: ${baselineMs.toFixed(1)} ms. New full preparation, including canvas copies and cooperative yields: ${cachedMs.toFixed(1)} ms.\n4K retina backing: ${JSON.stringify(canvasSize(3840,2160,2))}.\nNo source artwork changed.`;
   }catch(e){out.textContent='FAIL: '+e.message;console.error(e);}finally{button.disabled=false;}
 };
 </script></html>

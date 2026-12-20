@@ -12,8 +12,8 @@ export const DIFFICULTIES = {
   legend: { name:'Deadeye', hearts:3, speed:1.18, damage:1.15, description:'Less room for mistakes. For a sheriff with something to prove.' }
 };
 export const UPGRADES = [
-  {id:'heart', name:'Iron constitution', cost:100, symbol:'♥', desc:'One extra heart, every chapter.'},
-  {id:'reload', name:'Quick hands', cost:120, symbol:'⟳', desc:'Reload your revolver 35% faster.'},
+  {id:'heart', name:'Iron constitution', cost:100, symbol:'♥', desc:'Start with an extra heart outside the final duel.'},
+  {id:'reload', name:'Quick hands', cost:120, symbol:'⟳', desc:'Cut reload time from 1.20s to 0.78s. The quick reload window opens sooner.'},
   {id:'magnet', name:'Lucky horseshoe', cost:90, symbol:'∩', desc:'Draw nearby gold into your pockets.'},
   {id:'boots', name:'Spurred boots', cost:140, symbol:'↟', desc:'A second jump while airborne. Reach the high road.'},
   {id:'shield', name:'Tin-star armor', cost:160, symbol:'☆', desc:'Absorb one hit at every checkpoint.'},
@@ -43,7 +43,7 @@ const ORIGINAL_CHAPTERS = [
   {name:'The Saloon Floor', place:'AFTER LAST CALL', bg:'bg_saloon', ground:'ground_wood', accent:'#af825b', length:5700, par:130,
    quote:'Last call came and went. The trouble stayed.', story:'Chips slips out the back while his strangest crew closes in. Ghosts haunt the rafters and hired feet patrol the floor. Find your way through.', objective:'Reach the saloon’s back exit.', enemies:['ghost','gunhand','foot']},
   {name:'The Assassin', place:'DEAD MAN’S STREET', bg:'bg_town', ground:'ground_wood', accent:'#bd7756', length:2800, par:90, boss:'tank',
-   quote:'They said his name was Tink. They were wrong.', story:'Chips has one last hired killer. Tank’s rifle can cover the whole street. Jump the low volleys and use the platforms when he takes aim.', objective:'Defeat Tank. Read his firing line.', enemies:['gunhand']},
+   quote:'They said his name was Tink. They were wrong.', story:'Chips has one last hired killer. Tank raises his guard when he aims. Slap his rounds back or wait for him to reload. Jump low volleys and stay down for high shots.', objective:'Defeat Tank. Read his firing line.', enemies:['gunhand']},
   {name:'Sanchez’s Lesson', place:'SANCHEZ’S WOODLAND CAMP', bg:'bg_woodland', ground:'ground_rock', accent:'#b7bbab', length:5800, par:140, training:true,
    quote:'A broken gun hand doesn’t make a broken sheriff.', story:'Tank has destroyed Sugar’s shooting hand. Deep in the woods, Dirty Sanchez teaches him to fight with the other. Slap bullets back, cross the creek beds, and earn your return.', objective:'Master the slap. Reach Sanchez’s camp.', enemies:['bruiser','ghost','bandit']},
   {name:'Big Baby Chips', place:'THE LAST HAND IN MUD BUG', bg:'bg_town', ground:'ground_wood', accent:'#eabf62', length:3000, par:120, boss:'chips',meleeOnly:true,
@@ -52,7 +52,7 @@ const ORIGINAL_CHAPTERS = [
 export const LEGACY_CHAPTER_MAP=[0,1,2,4,6,7,9,10,12];
 const old=ORIGINAL_CHAPTERS.map((c,i)=>({...c,route:i+1,baseLength:c.length,length:c.boss?c.length:c.length+2200,par:c.par+(c.boss?0:65)}));
 old[3]={...old[3],quote:'He deals in lead. You collect.',story:'Dusty Poot is guarding the saloon ledger with a loaded revolver. Force him to fire, cross his line, and strike while he reloads.',objective:'Defeat Poot. Dodge his crossfire.',enemies:['pie','gunhand']};
-old[7]={...old[7],meleeOnly:false,duel:true,quote:'Two hits. One street. No excuses.',story:'Sanchez taught Sugar to trust his other hand. Now it holds a borrowed six-shooter. Chips clears the street for a brutally fast pistol duel. Read his aim, move before the shot, and fire during his reload.',objective:'Win the pistol duel. Two hits kill you. Gear and High Noon are suspended.',par:180};
+old[7]={...old[7],meleeOnly:false,duel:true,quote:'Two hits. One street. No excuses.',story:'Sanchez taught Sugar to trust his other hand. Now it holds a borrowed six-shooter. Chips clears the street for a brutally fast pistol duel. Read his aim, move before the shot, and fire during his reload.',objective:'Two hits kill you. Borrowed six-shooter: 6 rounds, 0.65-second reload. Your purchased gear is stored safely for other chapters. High Noon is disabled.',par:180};
 const side=(route,name,place,bg,enemies,story,objective)=>({route,name,place,bg,enemies,story,objective,quote:'Mud Bug keeps its receipts in shallow graves.',ground:bg==='bg_hideout'?'ground_rock':'ground_wood',accent:'#bd8653',length:6400,par:170});
 export const CHAPTERS=[old[0],old[1],
   side(9,'The Gold Road','CHIPS’ TOLL DEPOT','bg_hideout',['gunhand','foot','bandit'],'Every road into Mud Bug pays Chips. Sugar follows the stolen gold into a shuttered toll depot. The receipts name Raw Stank as the collector. Find a way out before his crew seals the road.','Break through the toll depot and find Stank.'),
@@ -83,24 +83,29 @@ export const ENEMIES = {
   bruiser:{img:'e_tank',hp:4,w:50,h:80,speed:70,attack:'walk'}
 };
 export const BOSSES = {
-  stank:{name:'Raw Stank',prefix:'bstank_',hp:26,w:78,h:112,tip:'ROLL THROUGH THE CHARGE'},
-  poot:{name:'Dusty Poot',prefix:'bpoot_',hp:30,w:76,h:112,tip:'DODGE THE CROSSFIRE. SHOOT THE RELOAD.'},
-  tank:{name:'Tank',prefix:'btank_',hp:34,w:72,h:108,tip:'JUMP THE FIRING LINE'},
-  chips:{name:'Big Baby Chips',prefix:'bchips_',hp:18,w:76,h:102,tip:'TWO HITS KILL. MOVE ON THE AIM LINE. SHOOT THE RELOAD.'}
+  stank:{name:'Raw Stank',prefix:'bstank_',hp:26,w:78,h:112,tip:'Roll through his armored rush. Jump the shockwave when he lands.'},
+  poot:{name:'Dusty Poot',prefix:'bpoot_',hp:30,w:76,h:112,tip:'Dodge his sweep. At half health he slips in a fourth shot low.'},
+  tank:{name:'Tank',prefix:'btank_',hp:34,w:72,h:108,tip:'Tank blocks bullets while aiming and firing. Slap through his guard or shoot between volleys.'},
+  chips:{name:'Big Baby Chips',prefix:'bchips_',hp:18,w:76,h:102,tip:'Two hits kill. Move when he locks on, then shoot on green.'}
 };
 // Three optional contracts per trail, paid once after a completed chapter.
 export const BOUNTIES=CHAPTERS.flatMap((c,i)=>{
-  const chapter=i+1,skill=c.duel?['time','Fastest hand in Mud Bug','Win the duel in 90 seconds.',90]:c.training?['parries','Hands of the law','Return 3 enemy shots.',3]:c.boss?['noon','Sun at your back','Unleash High Noon.',1]:i%2?['clean','Keep the hat','Finish without dying.',1]:['streak','Quick justice','Finish with a 3-kill streak.',3];
+  const chapter=i+1,skill=c.duel?['time','Fastest hand in Mud Bug','Win one duel attempt in 90 seconds. Optional bonus; no time limit to finish.',90]:c.training?['parries','Hands of the law','Return 3 enemy shots.',3]:c.boss?['noon','Sun at your back','Unleash High Noon.',1]:i%2?['clean','Keep the hat','Finish without dying.',1]:['streak','Quick justice','Finish with a 3-kill streak.',3];
   return [{id:`${chapter}-stashes`,chapter,name:'Chips’ loose change',description:'Break all 3 gold stashes.',kind:'stashes',target:3},
     {id:`${chapter}-badges`,chapter,name:'Badge business',description:'Recover all 3 lost badges.',kind:'badges',target:3},
     {id:`${chapter}-${skill[0]}`,chapter,name:skill[1],description:skill[2],kind:skill[0],target:skill[3]}].map(b=>({...b,reward:20}));
 });
 export function bountyProgress(b,g){
-  const value=({stashes:g.smashed.size,badges:g.relics,streak:g.bestCombo,parries:g.parries,noon:g.noonUses,clean:g.deaths===0?1:0,time:Math.ceil(g.time)})[b.kind];
+  const value=({stashes:g.smashed.size,badges:g.relics,streak:g.bestCombo,parries:g.parries,noon:g.noonUses,clean:g.deaths===0?1:0,time:Math.ceil((g.world.def.duel?g.duelTime:g.time)-1e-8)})[b.kind];
   const met=b.kind==='time'?value<=b.target:value>=b.target;
   return {value,met,earned:g.complete&&met,label:b.kind==='time'?`${value}s / ${b.target}s`:b.kind==='clean'?(met?'HAT INTACT':'TRY NEXT RUN'):`${Math.min(value,b.target)} / ${b.target}`};
 }
-export function defaultSave() { return {version:3,unlocked:1,coins:0,items:{},best:{},secrets:[],bounties:[],settings:{difficulty:'outlaw',sound:true,music:true,soundVolume:80,musicVolume:55,motion:true,touch:false},run:null,beaten:false}; }
+export const RELOAD_ZONE={start:.42,end:.68};
+export function gunStats(items={},duel=false){
+  return {maxAmmo:duel?6:items.cylinder?8:6,reloadDuration:duel?.65:items.reload?.78:1.2};
+}
+
+export function defaultSave() { return {version:3,unlocked:1,coins:0,items:{},best:{},rematches:{},secrets:[],bounties:[],settings:{difficulty:'outlaw',sound:true,music:true,soundVolume:80,musicVolume:55,motion:true,touch:false},run:null,beaten:false}; }
 export function sanitizeSave(raw) {
   const s=defaultSave(); if (!raw || typeof raw!=='object') return s;
   const int=(n,max=1e7)=>Number.isFinite(n)?clamp(Math.floor(n),0,max):0;
@@ -113,6 +118,12 @@ export function sanitizeSave(raw) {
   if(raw.best && typeof raw.best==='object') for(let i=1;i<=CHAPTERS.length;i++) {
     const b=raw.best[i]; if(b && typeof b==='object') s.best[map(i)]={score:int(b.score),time:int(b.time),relics:int(b.relics,3),clean:!!b.clean,clears:int(b.clears)};
   }
+  for(const [i,c] of CHAPTERS.entries())if(c.boss){
+    for(const difficulty of Object.keys(DIFFICULTIES)){
+      const key=(i+1)+'-'+difficulty,ms=int(raw.rematches?.[key],86400000);
+      if(ms>0)s.rematches[key]=ms;
+    }
+  }
   if(raw.settings && typeof raw.settings==='object') {
     if(DIFFICULTIES[raw.settings.difficulty]) s.settings.difficulty=raw.settings.difficulty;
     for(const k of ['soundVolume','musicVolume'])if(Number.isFinite(raw.settings[k]))s.settings[k]=clamp(raw.settings[k],0,100);
@@ -123,7 +134,7 @@ export function sanitizeSave(raw) {
     const world=buildLevel(r.chapter), cp=world.checkpoints.find(c=>c.x===r.checkpoint);
     if(cp || r.checkpoint===100) {
       const validPickups=new Set(world.pickups.map(p=>p.id)), validEnemies=new Set(world.enemies.map(e=>e.id));
-      s.run={chapter:r.chapter,checkpoint:r.checkpoint,time:int(r.time,86400),deaths:int(r.deaths,9999),hits:int(r.hits,99999),
+      s.run={chapter:r.chapter,checkpoint:r.checkpoint,time:int(r.time,86400),duelTime:int(r.duelTime??r.time,86400),quickLoads:int(r.quickLoads),deaths:int(r.deaths,9999),hits:int(r.hits,99999),
         collected:Array.isArray(r.collected)?[...new Set(r.collected.filter(id=>validPickups.has(id)))]:[],
         killed:Array.isArray(r.killed)?[...new Set(r.killed.filter(id=>validEnemies.has(id)))]:[], difficulty:DIFFICULTIES[r.difficulty]?r.difficulty:s.settings.difficulty,
         smashed:Array.isArray(r.smashed)?[...new Set(r.smashed.filter(id=>world.stashes.some(c=>c.id===id)))]:[],noon:int(r.noon,100),noonUses:int(r.noonUses,9999),
@@ -152,7 +163,7 @@ export function buildLevel(chapterIndex) {
     plat(arena+180,450,170,true); plat(arena+610,450,170,true);
     pickup('relic',arena+250,402); pickup('relic',def.length-110,FLOOR-70);
     const d=BOSSES[def.boss];
-    const boss={...d,kind:def.boss,x:def.length-480,y:FLOOR-d.h,dir:-1,vx:0,vy:0,maxHp:d.hp,active:false,dead:false,phase:'idle',timer:1.4,t:0,flash:0,attackCount:0,enraged:false,arena,cycle:0};
+    const boss={...d,kind:def.boss,x:def.duel?arena+780:def.length-480,y:FLOOR-d.h,dir:-1,vx:0,vy:0,maxHp:d.hp,active:false,dead:false,phase:'idle',timer:.86,t:0,flash:0,attackCount:0,enraged:false,arena,cycle:0};
     signs.push({x:150,text:def.meleeOnly?'Sanchez taught you well. Your pimp hand finishes this.':'Keep your revolver loaded. The road ends in a duel.'});
     signs.push({x:1120,text:d.tip});
     return {def,chapter:chapterIndex,platforms,pickups,enemies,checkpoints,signs,stashes,boss,exit:def.length+120,length:def.length+420};
@@ -218,13 +229,13 @@ export class Game {
     this.maxHp=this.world.def.duel?2:this.difficulty.hearts+(items.heart?1:0); this.hp=this.maxHp; this.shield=!!items.shield;
     this.player={x:100,y:FLOOR-78,w:42,h:78,vx:0,vy:0,dir:1,ground:false,coyote:0,jumpBuffer:0,rollBuffer:0,slapBuffer:0,fireBuffer:0,jumps:0,invuln:0,roll:0,rollCD:0,fireCD:0,slapCD:0,action:0,anim:0};
     this.noon=0;this.noonTime=0;this.noonUses=0;this.smashed=new Set();this.defeats=[];this.viewWidth=WIDTH;
-    this.maxAmmo=items.cylinder?8:6;this.ammo=this.maxAmmo;this.reload=0;this.reloadDuration=this.world.def.duel?.65:items.reload?.78:1.2;this.shots=[];this.particles=[];this.events=[];this.texts=[];
-    this.time=0;this.deaths=0;this.hits=0;this.coins=0;this.relics=0;this.kills=0;this.checkpoint=100;this.complete=false;this.dead=false;this.deathTimer=0;this.shake=0;this.hurtFlash=0;this.impacts=[];this.cam=0;this.camY=0;this.lastSign='';this.combo=0;this.bestCombo=0;this.parries=0;this.comboTimer=0;this.score=0;this.collected=new Set();this.killed=new Set();
+    Object.assign(this,gunStats(items,this.world.def.duel));this.ammo=this.maxAmmo;this.reload=0;this.reloadAttempted=false;this.quickLoads=0;this.shots=[];this.particles=[];this.events=[];this.texts=[];
+    this.time=0;this.duelTime=0;this.arenaOnly=false;this.deaths=0;this.hits=0;this.coins=0;this.relics=0;this.kills=0;this.checkpoint=100;this.complete=false;this.dead=false;this.deathTimer=0;this.shake=0;this.hurtFlash=0;this.impacts=[];this.cam=0;this.camY=0;this.lastSign='';this.combo=0;this.bestCombo=0;this.parries=0;this.comboTimer=0;this.score=0;this.collected=new Set();this.killed=new Set();
     if(saved) this.restore(saved);
   }
   emit(type,data={}) { this.events.push({type,...data}); }
   restore(s) {
-    this.time=s.time||0;this.deaths=s.deaths||0;this.hits=s.hits||0;this.checkpoint=s.checkpoint||100;
+    this.quickLoads=s.quickLoads||0;this.time=s.time||0;this.deaths=s.deaths||0;this.hits=s.hits||0;this.checkpoint=s.checkpoint||100;
     this.collected=new Set(s.collected||[]);this.killed=new Set(s.killed||[]);
     for(const p of this.world.pickups) if(this.collected.has(p.id)){p.got=true;if(p.type==='coin')this.coins+=p.value;if(p.type==='relic')this.relics++;}
     for(const e of this.world.enemies) if(this.killed.has(e.id)){e.dead=true;this.kills++;}
@@ -232,13 +243,13 @@ export class Game {
     for(const c of this.world.stashes)if(this.smashed.has(c.id)){c.broken=true;this.coins+=8;}
     if(Number.isFinite(s.coins))this.coins=Math.max(0,s.coins);
     this.score=this.coins*10+this.relics*250+this.kills*100;
-    if(s.bossDefeated&&this.world.boss){this.world.boss.dead=true;this.score+=1500;}
+    if(s.bossDefeated&&this.world.boss){this.world.boss.dead=true;this.score+=1500;this.duelTime=s.duelTime??this.time;}
     if(Number.isFinite(s.score))this.score=Math.max(this.score,s.score);
     this.bestCombo=s.bestCombo||0;this.parries=s.parries||0;
     for(const c of this.world.checkpoints)c.hit=c.x<=this.checkpoint;
     this.player.x=this.checkpoint;this.player.y=FLOOR-this.player.h;this.cam=Math.max(0,this.player.x-400);
   }
-  snapshot() { return {chapter:this.chapter,checkpoint:this.checkpoint,time:Math.floor(this.time),deaths:this.deaths,hits:this.hits,collected:[...this.collected],killed:[...this.killed],difficulty:this.settings.difficulty,coins:this.coins,smashed:[...this.smashed],noon:this.noon,noonUses:this.noonUses,score:this.score,bestCombo:this.bestCombo,parries:this.parries,bossDefeated:!!this.world.boss?.dead}; }
+  snapshot() { return {chapter:this.chapter,checkpoint:this.checkpoint,time:Math.floor(this.time),duelTime:Math.ceil(this.duelTime-1e-8),quickLoads:this.quickLoads,deaths:this.deaths,hits:this.hits,collected:[...this.collected],killed:[...this.killed],difficulty:this.settings.difficulty,coins:this.coins,smashed:[...this.smashed],noon:this.noon,noonUses:this.noonUses,score:this.score,bestCombo:this.bestCombo,parries:this.parries,bossDefeated:!!this.world.boss?.dead}; }
   chargeNoon(amount){
     if(this.world.def.duel||this.noonTime>0||this.dead||this.complete)return;
     const old=this.noon;this.noon=clamp(this.noon+amount*(this.items.charge?1.25:1),0,100);
@@ -255,7 +266,33 @@ export class Game {
     c.broken=true;this.smashed.add(c.id);const gold=this.items.stash?12:8;this.coins+=gold;this.score+=gold*10;this.chargeNoon(18);
     this.effect(c.x+25,c.y+25,'#efc46a',20);this.impact(c.x+25,c.y+25,'stash');this.float(`+${gold} GOLD`,c.x+25,c.y-10);this.emit('stash',{x:c.x});return true;
   }
-  reloadGun() {if(this.reload>0||this.ammo===this.maxAmmo||this.world.def.training||this.world.def.meleeOnly||this.dead)return;this.reload=this.reloadDuration;this.emit('reload');}
+  trailStatus(){
+    const wells=this.world.checkpoints;
+    return {
+      reached:wells.filter(well=>well.hit).length,total:wells.length,
+      progress:clamp(Math.floor(100*this.player.x/this.world.exit),0,100),
+      next:wells.find(well=>well.x>this.player.x&&!well.hit)?.x??this.world.exit
+    };
+  }
+  get reloadWindow(){
+    if(!this.reload||this.world.def.duel||this.reloadAttempted)return false;
+    const progress=1-this.reload/this.reloadDuration;
+    return progress>=RELOAD_ZONE.start&&progress<=RELOAD_ZONE.end;
+  }
+  reloadGun() {
+    if(this.reload>0||this.ammo===this.maxAmmo||this.world.def.training||this.world.def.meleeOnly||this.dead)return;
+    this.reloadAttempted=false;this.reload=this.reloadDuration;this.emit('reload');
+  }
+  tapReload(){
+    if(!this.reload){this.reloadGun();return;}
+    if(this.world.def.duel||this.reloadAttempted)return;
+    if(this.reloadWindow){
+      this.reload=0;this.ammo=this.maxAmmo;this.quickLoads++;
+      this.float('QUICK RELOAD',this.player.x+21,this.player.y-34,'#fff1a9');
+      this.emit('quick-load');
+    }
+    this.reloadAttempted=true;
+  }
   effect(x,y,color,count=10) {
     for(let i=0;i<count && this.particles.length<220;i++)this.particles.push({x,y,vx:(Math.random()-.5)*290,vy:-Math.random()*270,life:.3+Math.random()*.25,max:.55,color,r:2+Math.random()*3});
   }
@@ -265,34 +302,59 @@ export class Game {
     const p=this.player;if(this.dead||this.complete||(!fall&&(p.invuln>0||p.roll>0)))return;
     if(this.shield&&!fall){this.shield=false;p.invuln=1;this.emit('shield');this.effect(p.x,p.y,'#a9dddf');return;}
     this.hp--;this.hits++;this.combo=0;p.invuln=this.world.def.duel?.24:1.1;this.shake=.22;this.hurtFlash=.3;this.emit('hurt');this.effect(p.x+20,p.y+35,'#e56a50');
-    if(this.hp<=0){this.dead=true;this.deathTimer=.9;this.deaths++;this.emit('death');return;}
+    if(this.hp<=0){this.dead=true;this.deathTimer=.9;this.deaths++;this.emit('death');if(this.arenaOnly){this.complete=true;this.emit('rematch-loss');}return;}
     if(fall)this.resetPosition();else{p.vx=(p.x<sourceX?-1:1)*260;p.vy=-250;}
   }
   resetPosition() {
     const p=this.player;p.x=this.checkpoint;p.y=FLOOR-p.h;p.vx=0;p.vy=0;p.invuln=1.5;p.roll=0;p.action=0;p.slapCD=0;p.slapHits=new Set();p.jumps=0;p.ground=false;p.coyote=0;p.jumpBuffer=0;p.rollBuffer=0;p.slapBuffer=0;p.fireBuffer=0;this.shots=[];
-    const b=this.world.boss;if(b&&!b.dead){const fresh=buildLevel(this.chapter).boss;Object.assign(b,fresh);}
-    this.noonTime=0;this.camY=0;this.ammo=this.maxAmmo;this.reload=0;this.cam=Math.max(0,p.x-400);
+    const b=this.world.boss;if(b&&!b.dead){this.world.boss=buildLevel(this.chapter).boss;this.duelTime=0;}
+    p.rollCD=0;p.fireCD=0;this.noonTime=0;this.camY=0;this.ammo=this.maxAmmo;this.reload=0;this.cam=Math.max(0,p.x-400);
   }
-  retry() {this.hp=this.maxHp;this.shield=!!this.items.shield;this.dead=false;this.resetPosition();this.emit('checkpoint',{message:'Back in the saddle. Your gold is safe.'});}
+  retry() {this.hp=this.maxHp;this.shield=!!this.items.shield;this.dead=false;this.resetPosition();this.emit('checkpoint',{retry:true,message:'Back in the saddle. Your gold is safe.'});}
   damageEnemy(e,amount=1,weapon='bullet') {
     if(e.dead)return;e.hp-=amount;e.flash=.12;e.stagger=weapon==='bullet'?.10:.18;e.knock=(e.x<this.player.x?-1:1)*(weapon==='bullet'?100:240);this.chargeNoon(8);this.effect(e.x+e.w/2,e.y+e.h/2,'#f5c15b',6);this.emit('impact',{x:e.x+e.w/2,weapon});
     if(weapon==='slap'||weapon==='stomp')this.impact(e.x+e.w/2,e.y+e.h/2,weapon);
     if(e.hp<=0){this.chargeNoon(18);if(this.defeats.length<12)this.defeats.push({img:e.img,x:e.x+e.w/2,y:e.y+e.h,h:e.h+24,dir:e.dir,vx:e.knock,vy:-180,life:.38});e.dead=true;this.killed.add(e.id);this.kills++;this.combo++;this.bestCombo=Math.max(this.bestCombo,this.combo);this.comboTimer=3;const points=100*Math.min(this.combo,5);this.score+=points;this.float(`+${points}`,e.x,e.y);this.effect(e.x,e.y,'#ce9470',14);}
   }
-  damageBoss(amount=1,weapon='bullet') {
+  get armored(){
+    const b=this.world.boss;
+    if(!b?.active||b.dead)return false;
+    if(b.kind==='tank')return b.phase==='tell'||b.phase==='attack';
+    return b.kind==='stank'&&b.phase==='attack'&&b.attack==='charge';
+  }
+  guardShot(b){
+    if(this.time<(b.nextRicochet||0))return;
+    b.nextRicochet=this.time+.45;
+    this.impact(b.x+b.w/2,b.y+42,'guard');
+    this.emit('guard',{x:b.x});
+  }
+  get duelOpen(){
+    const b=this.world.boss;
+    return !!(this.world.def.duel&&b?.active&&!b.dead&&['attack','recover'].includes(b.phase));
+  }
+  damageBoss(amount=1,weapon='bullet',onCue=false) {
     const b=this.world.boss;if(!b||b.dead||!b.active||b.flash>.15)return;
-    if(this.world.def.duel){if(weapon!=='bullet'||!['attack','recover'].includes(b.phase))return;amount=1;}
+    if(this.world.def.duel){
+      if(weapon!=='bullet')return;
+      if(!this.duelOpen&&(!onCue||b.phase==='rage')){
+        if(b.phase!=='rage')this.guardShot(b);
+        return;
+      }
+      amount=1;
+    }
+    if(this.armored&&weapon==='bullet'&&!onCue){this.guardShot(b);return;}
     b.hp-=amount;this.chargeNoon(7);b.flash=.1;this.emit('impact',{x:b.x+b.w/2,weapon});this.effect(b.x+b.w/2,b.y+b.h/2,'#efc16a',8);this.shake=.08;
     if(weapon==='slap')this.impact(b.x+b.w/2,b.y+b.h/2);
     if(b.hp>0)return;
     if(b.kind==='chips'&&!b.enraged){b.enraged=true;b.hp=14;b.maxHp=14;b.phase='rage';b.timer=1.8;b.flash=1.5;this.shots=[];this.shake=.5;this.emit('rage');return;}
     b.dead=true;this.shots=[];this.score+=1500;this.effect(b.x,b.y,'#eaba55',40);this.emit('boss-defeated',{name:b.name});
+    if(this.arenaOnly){this.complete=true;this.emit('rematch-win');}
   }
   fire() {
     const p=this.player;if(p.fireCD>0||p.roll>0||this.reload>0||(this.world.def.training||this.world.def.meleeOnly))return;
     if(this.ammo<=0){this.reloadGun();return;}
     this.ammo--;p.fireCD=this.noonTime>0?.13:this.items.trigger?.18:.22;if(!(p.action>0&&p.actionKind==='slap')){p.action=.16;p.actionKind='fire';}
-    this.shots.push({x:p.x+p.w/2+p.dir*28,y:p.y+34,vx:p.dir*950,vy:0,r:4,friendly:true,life:1.15,kind:'bullet',damage:this.items.powder&&this.ammo===this.maxAmmo-1?2:1,pierce:this.items.pierce?1:0,hitIds:new Set(),charged:this.noonTime>0});
+    this.shots.push({x:p.x+p.w/2+p.dir*28,y:p.y+34,vx:p.dir*950,vy:0,r:4,friendly:true,life:1.15,kind:'bullet',onCue:this.duelOpen||this.noonTime>0||this.world.boss?.phase==='recover',damage:this.items.powder&&this.ammo===this.maxAmmo-1?2:1,pierce:this.items.pierce?1:0,hitIds:new Set(),charged:this.noonTime>0});
     p.recoil=.12;this.effect(p.x+p.w/2+p.dir*30,p.y+34,'#ffe9ad',3);this.emit('shoot');
     if(this.ammo===0)this.reloadGun();return true;
   }
@@ -323,7 +385,7 @@ export class Game {
     if(input.jump)p.jumpBuffer=.13;
     for(const action of ['roll','slap','fire'])if(input[action])p[action+'Buffer']=.12;
     const dir=clamp(input.move||0,-1,1);if(dir&&p.roll<=0)p.dir=Math.sign(dir);
-    if(p.rollBuffer>0&&p.rollCD<=0){p.rollBuffer=0;p.action=0;p.roll=.26;p.rollCD=this.items.dodge?.62:.85;p.invuln=Math.max(p.invuln,.28);this.emit('roll');}
+    if(p.rollBuffer>0&&p.rollCD<=0){p.rollBuffer=0;p.action=0;p.roll=.26;p.cleanDodge=false;p.rollCD=this.items.dodge?.62:.85;p.invuln=Math.max(p.invuln,.28);this.emit('roll');}
     if(p.jumpBuffer>0&&(p.coyote>0||(this.items.boots&&p.jumps<2&&p.jumps>0))){p.vy=p.coyote>0?-720:-660;p.jumps=p.coyote>0?1:2;p.coyote=0;p.ground=false;p.jumpBuffer=0;this.emit('jump');}
     if(p.roll>0)p.vx=p.dir*680;else p.vx+=(dir*(this.items.spurs?385:340)-p.vx)*Math.min(1,dt*19);
     if(input.down&&p.ground)p.vx*=.55;
@@ -341,11 +403,11 @@ export class Game {
     if(p.ground&&!wasGround&&fallSpeed>240){p.landing=.16;this.emit('land',{surface});this.effect(p.x+21,p.y+p.h,'#bfa078',7);}
     if(p.ground&&p.roll<=0){p.stepDistance=(p.stepDistance||0)+Math.abs(p.x-previousX);if(p.stepDistance>82){p.stepDistance%=82;p.stepCount=(p.stepCount||0)+1;this.emit('footstep',{surface,variant:p.stepCount%3});this.effect(p.x+21,p.y+p.h,'#bfa07888',2);}}
     const b=this.world.boss;
-    p.x=clamp(p.x,b?.active&&!b.dead?b.arena-100:0,this.world.length-p.w);
+    p.x=clamp(p.x,b?.active&&!b.dead?b.arena-100:0,b?.active&&!b.dead?this.world.def.length-p.w:this.world.length-p.w);
     if(p.y>HEIGHT+150)this.hurt(p.x,true);
     if(this.reload>0){this.reload=Math.max(0,this.reload-dt);if(this.reload===0){this.ammo=this.maxAmmo;this.emit('loaded');}}
     if(this.dead)return;
-    if(input.reload)this.reloadGun();if(p.slapBuffer>0&&this.slap())p.slapBuffer=0;if(p.fireBuffer>0&&this.fire())p.fireBuffer=0;
+    if(input.reload)this.tapReload();if(p.slapBuffer>0&&this.slap())p.slapBuffer=0;if(p.fireBuffer>0&&this.fire())p.fireBuffer=0;
   }
   enemyShot(e,kind='bullet',vy=0) {
     const speed=(kind==='axe'?260:310)*this.difficulty.speed;
@@ -355,7 +417,7 @@ export class Game {
     if(e.dead)return;const p=this.player;const dx=p.x-e.x;e.t+=dt;e.flash=Math.max(0,e.flash-dt);
     if(Math.abs(dx)>1050)return;
     if(e.stagger>0){e.stagger=Math.max(0,e.stagger-dt);e.x=clamp(e.x+e.knock*dt,e.attack==='ghost'?0:e.minX,e.attack==='ghost'?this.world.length-e.w:e.maxX-e.w);e.knock*=Math.max(0,1-dt*9);return;}
-    e.dir=dx>=0?1:-1;
+    if(e.phase!=='aim'&&e.phase!=='dash')e.dir=dx>=0?1:-1;
     if(e.attack==='walk'){e.x+=e.vx*dt;if(e.x<e.minX||e.x>e.maxX-e.w){e.x=clamp(e.x,e.minX,e.maxX-e.w);e.vx*=-1;}}
     if(e.attack==='ghost'){e.y=e.baseY-65+Math.sin(e.t*2)*68;e.x+=Math.sign(dx)*e.speed*dt;}
     e.timer-=dt*this.difficulty.speed;
@@ -364,7 +426,7 @@ export class Game {
       if(e.phase==='aim'&&e.timer<=0){this.enemyShot(e,e.attack==='lob'?'axe':e.attack==='ghost'?'ghost':'bullet',e.attack==='lob'?-360:0);e.timer=2.4;e.phase='walk';}
     }
     if(e.attack==='charge'){
-      if(e.phase==='dash'){e.x+=e.vx*dt;if(e.timer<=0||e.x<e.minX||e.x>e.maxX){e.phase='recover';e.timer=.45;e.x=clamp(e.x,e.minX,e.maxX-e.w);}}
+      if(e.phase==='dash'){e.dir=Math.sign(e.vx);e.x+=e.vx*dt;if(e.timer<=0||e.x<e.minX||e.x>e.maxX){e.phase='recover';e.timer=.45;e.x=clamp(e.x,e.minX,e.maxX-e.w);}}
       else if(e.phase==='recover'){if(e.timer<=0){e.phase='walk';e.timer=.8;}}
       else if(e.phase==='aim'&&e.timer<=0){e.phase='dash';e.timer=.65;e.vx=e.dir*420;}
       else if(e.timer>0&&e.phase==='walk'){e.x=clamp(e.x+e.dir*55*dt,e.minX,e.maxX-e.w);}
@@ -376,8 +438,17 @@ export class Game {
     }
   }
   chooseBossAttack(b) {
-    const patterns={stank:['charge','slam','charge'],poot:['crossfire','volley','charge'],tank:['volley','high','volley'],chips:b.enraged?['slam','volley','charge','pies']:['pies','charge','slam']};
-    b.attack=patterns[b.kind][b.attackCount++%patterns[b.kind].length];b.phase='tell';b.timer=b.enraged?.42:.62;b.dir=this.player.x>b.x?1:-1;b.targetX=this.player.x;
+    const patterns={stank:['charge','slam'],poot:['crossfire','volley','charge'],tank:['volley','high','volley','crossfire']};
+    const pattern=patterns[b.kind];
+    b.attack=pattern[b.attackCount++%pattern.length];b.phase='tell';
+    b.timer=b.enraged?.44:.56;b.dir=this.player.x>b.x?1:-1;b.targetX=this.player.x;
+    // Use the same locked landing point for the marker and the attack.
+    const reach=b.attack==='slam'?560:860;
+    const charge=b.attack==='charge';
+    b.destination=clamp(b.x+b.dir*Math.min(reach,Math.abs(b.targetX-b.x)+(charge?125:0)),charge?b.arena-100:b.arena,this.world.def.length-80-b.w);
+    if(b.attack==='crossfire')b.lanes=b.kind==='poot'&&b.enraged?[35,73,111,35]:[35,73,111];
+    else if(b.attack==='high'||b.attack==='volley')b.lanes=Array(b.enraged?5:3).fill(b.attack==='high'?127:34);
+    else b.lanes=[];
     this.emit('boss-tell',{attack:b.attack,x:b.x});
   }
   updateBoss(dt) {
@@ -385,33 +456,53 @@ export class Game {
     if(this.world.def.duel){this.updateDuel(dt);return;}
     b.t+=dt;b.flash=Math.max(0,b.flash-dt);
     if(!b.active){if(p.x>b.arena-80){b.active=true;this.emit('boss-start',{name:b.name});}else return;}
+    // Change pace between attacks so a warning always matches its follow-through.
+    if(!b.enraged&&b.hp<=b.maxHp/2&&b.phase==='idle'){
+      b.enraged=true;this.emit('rally',{x:b.x});this.float('LAST STAND',b.x+b.w/2,b.y-48);
+    }
     b.timer-=dt*this.difficulty.speed;
     if(b.phase==='idle'&&b.timer<=0)this.chooseBossAttack(b);
     else if(b.phase==='tell'&&b.timer<=0){
-      b.phase='attack';b.timer=b.attack==='charge'?.8:b.attack==='slam'?1.3:.6;b.fired=false;
-      if(b.attack==='charge')b.vx=b.dir*(b.enraged?650:560);
-      if(b.attack==='slam'){b.vy=-820;b.vx=clamp((b.targetX-b.x)*1.05,-360,360);}
+      b.phase='attack';b.elapsed=0;b.origin=b.x;b.fired=0;b.nextShot=0;
+      b.duration=(b.attack==='charge'?(b.enraged?.53:.68):b.attack==='slam'?.82:.54)/this.difficulty.speed;
     }else if(b.phase==='attack'){
-      if(b.attack==='charge'){b.x+=b.vx*dt;this.effect(b.x+b.w/2,FLOOR,'#b99b71',1);}
-      else if(b.attack==='slam'){
-        b.vy+=2000*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;
-        if(b.y>=FLOOR-b.h&&b.vy>0){b.y=FLOOR-b.h;b.timer=0;this.shake=.28;this.emit('slam');
-          for(const dir of [-1,1])this.shots.push({x:b.x+b.w/2,y:FLOOR-16,vx:dir*350,vy:0,r:15,life:2,kind:'wave',friendly:false});
+      b.elapsed+=dt;
+      const progress=Math.min(1,b.elapsed/b.duration);
+      if(b.attack==='charge'){
+        b.x=b.origin+(b.destination-b.origin)*progress;
+        this.effect(b.x+b.w/2,FLOOR,'#b99b71',1);
+      }else if(b.attack==='slam'){
+        b.x=b.origin+(b.destination-b.origin)*progress;
+        b.y=FLOOR-b.h-185*4*progress*(1-progress);
+        if(progress===1){
+          this.shake=.28;this.emit('slam');
+          for(const dir of [-1,1])this.shots.push({x:b.x+b.w/2,y:FLOOR-16,vx:dir*(b.enraged?480:360)*this.difficulty.speed,vy:0,r:15,life:3,kind:'wave',friendly:false});
         }
-      }else if(!b.fired){
-        b.fired=true;
-        if(b.attack==='crossfire')for(let i=0;i<3;i++)this.shots.push({x:b.x+b.w/2-b.dir*i*75,y:FLOOR-35-i*38,vx:b.dir*540,vy:0,r:6,life:3,kind:'bullet',friendly:false});
-        else for(let i=0;i<(b.enraged?5:3);i++)this.shots.push({x:b.x+b.w/2-b.dir*i*88,y:FLOOR-(b.attack==='high'?127:34),vx:b.dir*450*this.difficulty.speed,vy:0,r:7,life:3,kind:'bullet',friendly:false});
-        this.emit('enemy-shot',{x:b.x,kind:'bullet'});
+      }else{
+        if(b.kind==='poot')b.x=clamp(b.origin-b.dir*165*progress,b.arena-100,this.world.def.length-80-b.w);
+        if(b.fired<b.lanes.length&&b.elapsed>=b.nextShot){
+          const speed=(b.kind==='tank'?630:540)*this.difficulty.speed;
+          const height=b.lanes[b.fired++];
+          this.shots.push({x:b.x+b.w/2,y:FLOOR-height,vx:b.dir*speed,vy:0,r:6,life:4,kind:'bullet',friendly:false});
+          b.nextShot=b.fired*(b.attack==='crossfire'?.135:.115)/this.difficulty.speed;
+          this.emit('enemy-shot',{x:b.x,kind:'bullet'});
+        }
       }
-      if(b.timer<=0){b.phase='recover';b.timer=b.enraged?.45:.72;}
-    }else if((b.phase==='recover'||b.phase==='rage')&&b.timer<=0){b.phase='idle';b.timer=.45;b.dir=p.x>b.x?1:-1;}
-    b.x=clamp(b.x,b.arena,this.world.def.length-80-b.w);
-    if(overlaps(p,b)&&p.invuln<=0&&p.roll<=0){if(p.vy>100&&p.y+p.h-b.y<24){p.vy=-570;this.damageBoss(2);}else this.hurt(b.x);}
+      if(progress===1){
+        b.phase='recover';b.timer=b.enraged?.46:.62;
+        if(b.kind==='stank')b.retreat=b.x+(b.x<b.arena+480?1:-1)*315;
+      }
+    }else if(b.phase==='recover'){
+      if(b.kind==='stank'&&Number.isFinite(b.retreat))b.x+=clamp(b.retreat-b.x,-650*dt,650*dt);
+      if(b.timer<=0){b.phase='idle';b.timer=b.enraged?.14:.25;b.dir=p.x>b.x?1:-1;}
+    }
+    b.x=clamp(b.x,b.arena-100,this.world.def.length-80-b.w);
+    if(overlaps(p,b)&&p.invuln<=0&&p.roll<=0){if(p.vy>100&&p.y+p.h-b.y<24){p.vy=-570;this.damageBoss(2,'stomp');}else this.hurt(b.x);}
   }
   updateDuel(dt){
     const b=this.world.boss,p=this.player;b.t+=dt;b.flash=Math.max(0,b.flash-dt);
     if(!b.active){if(p.x<b.arena-80)return;b.active=true;b.x=b.arena+780;b.timer=.55;this.emit('boss-start',{name:b.name});}
+    this.duelTime+=dt;
     b.dir=p.x>b.x?1:-1;b.timer-=dt;
     if(b.phase==='rage'){if(b.timer<=0){b.phase='idle';b.timer=.25;}return;}
     if(b.phase==='idle'&&b.timer<=0){b.phase='tell';b.attack=['quickdraw','double','fan'][b.attackCount++%3];b.timer=b.enraged?.22:.34;b.targetX=p.x+21;b.targetY=p.y+35;b.fired=0;b.shotTimer=0;this.emit('boss-tell',{attack:'high',x:b.x});}
@@ -426,7 +517,10 @@ export class Game {
     if(overlaps(p,b)&&p.invuln<=0&&p.roll<=0)this.hurt(b.x);
   }
   updateShots(dt) {
-    for(const s of this.shots){
+    const volley=this.shots;
+    for(const s of volley){
+      // Defeating a boss or starting the second draw clears all remaining bullets.
+      if(this.dead||this.complete||this.shots!==volley)break;
       if(s.gone)continue;s.life-=dt;s.vy+=(s.gravity||0)*dt;
       // Small segments prevent fast bullets from tunneling through narrow targets.
       const steps=Math.max(1,Math.ceil(Math.hypot(s.vx*dt,s.vy*dt)/10));
@@ -436,8 +530,20 @@ export class Game {
         if(s.friendly){
           for(const e of this.world.enemies)if(!e.dead&&!s.hitIds?.has(e.id)&&overlaps(box,e)){this.damageEnemy(e,s.damage||1);s.hitIds??=new Set();s.hitIds.add(e.id);if(s.pierce>0)s.pierce--;else s.gone=true;break;}
           for(const c of this.world.stashes)if(!s.gone&&!c.broken&&overlaps(box,c)){this.breakStash(c);s.gone=true;}
-          const b=this.world.boss;if(!s.gone&&b?.active&&!b.dead&&overlaps(box,b)){this.damageBoss(s.damage||1);s.gone=true;}
-        }else if(overlaps(box,this.player)){this.hurt(s.x);s.gone=true;}
+          const b=this.world.boss;if(!s.gone&&b?.active&&!b.dead&&overlaps(box,b)){
+            // A correctly timed draw stays valid while the shot travels across the street.
+            // A returned projectile is a parry, not a pistol hit in the final duel.
+            this.damageBoss(s.damage||1,s.kind==='return'?'parry':'bullet',s.onCue);
+            s.gone=true;
+          }
+        }else if(overlaps(box,this.player)){
+          const p=this.player;
+          if(p.roll>0&&!p.cleanDodge&&!this.world.def.duel){
+            p.cleanDodge=true;this.chargeNoon(14);
+            this.float('CLOSE CALL',p.x+21,p.y-22,'#c3ebff');this.emit('clean-dodge',{x:p.x});
+          }
+          this.hurt(s.x);s.gone=true;
+        }
         if(s.kind!=='wave'&&this.world.platforms.some(q=>q.ground&&overlaps(box,q))){s.gone=true;this.effect(s.x,s.y,'#b9a387',4);}
       }
       if(s.life<=0||s.y>HEIGHT+100)s.gone=true;
@@ -455,7 +561,13 @@ export class Game {
       if(c.type==='heart'){const healed=Math.min(this.items.medic?3:2,this.maxHp-this.hp);this.hp+=healed;this.float(`+${healed} HEALTH`,c.x,c.y,'#b8d5a4');this.emit('heal');}
       this.effect(c.x,c.y,c.type==='heart'?'#b8d5a4':'#efc46a',7);
     }
-    for(const c of this.world.checkpoints)if(!c.hit&&Math.abs(p.x-c.x)<65&&p.y>FLOOR-170){c.hit=true;this.checkpoint=c.x;this.hp=this.maxHp;this.ammo=this.maxAmmo;this.reload=0;this.shield=!!this.items.shield;this.emit('checkpoint',{message:'Checkpoint · health & ammunition restored'});this.effect(c.x,FLOOR-70,'#efc46a',20);}
+    for(const c of this.world.checkpoints){
+      if(c.x<=this.checkpoint||Math.abs(p.x-c.x)>=65||p.y<=FLOOR-170)continue;
+      // Keep backtracking from replacing the furthest saved well with an earlier one.
+      for(const well of this.world.checkpoints)well.hit=well.x<=c.x;
+      this.checkpoint=c.x;this.hp=this.maxHp;this.ammo=this.maxAmmo;this.reload=0;
+      this.shield=!!this.items.shield;this.emit('checkpoint');this.effect(c.x,FLOOR-70,'#efc46a',20);
+    }
     if(p.x>this.world.exit+25&&(!this.world.boss||this.world.boss.dead)){
       this.complete=true;this.score+=Math.max(0,Math.floor((this.world.def.par-this.time)*20));this.emit('complete');
     }
@@ -478,6 +590,29 @@ export class Game {
     }
     if(prompt!==this.secretPrompt){this.secretPrompt=prompt;this.emit('secret-prompt',{text:prompt});}
   }
+  // Fit both combatants, even on tall phones. Widen ahead of the first tell.
+  // On ultra-wide screens, spend some of the unused sky on bigger sprites.
+  updateCamera(dt=0){
+    const p=this.player,b=this.world.boss;
+    const fight=b&&!b.dead&&(b.active||p.x>=b.arena-270);
+    const scene=this.sceneWidth||WIDTH*1.12;
+    const normal=Math.max(560,Math.min(scene/1.12,Math.max(1340,scene/1.86)));
+    const left=fight?Math.min(p.x,b.x)-92:0;
+    const right=fight?Math.max(p.x+p.w,b.x+b.w)+92:0;
+    const jumpHeight=Math.max(0,FLOOR-p.y);
+    const desired=Math.max(normal,right-left,fight?scene*jumpHeight/(FLOOR-145):0);
+    const blend=dt?Math.min(1,dt*5):1;
+    this.viewWidth=Math.max(desired,this.viewWidth+(desired-this.viewWidth)*blend);
+    let target=p.x-this.viewWidth*.35+p.vx*.18;
+    if(fight)target=(left+right-this.viewWidth)/2;
+    this.cam+=(target-this.cam)*blend;
+    if(fight)this.cam=clamp(this.cam,right-this.viewWidth,left);
+    this.cam=clamp(this.cam,0,Math.max(0,this.world.length-this.viewWidth));
+    const zoom=scene/this.viewWidth;
+    const top=FLOOR-(FLOOR-170)/zoom;
+    const lift=fight?0:clamp(p.y-top,-380,0);
+    this.camY+=(lift-this.camY)*Math.min(1,dt?dt*6:1);
+  }
   step(dt,input={}) {
     dt=clamp(dt,0,1/30);
     for(const d of this.defeats){d.life-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=800*dt;}this.defeats=this.defeats.filter(d=>d.life>0);
@@ -490,13 +625,31 @@ export class Game {
     this.time+=dt;this.comboTimer-=dt;if(this.comboTimer<=0)this.combo=0;
     this.move(dt,input);if(this.dead)return;
     for(const e of this.world.enemies)this.updateEnemy(e,dt);
-    if(this.dead)return;this.updateBoss(dt);if(this.dead)return;this.updateSlap();this.updateShots(dt);if(this.dead)return;this.updatePickups(dt);this.updateSecrets(dt,input);
-    this.camY+=(clamp(this.player.y-165,-180,0)-this.camY)*Math.min(1,dt*4);
-    this.cam+=(clamp(this.player.x-this.viewWidth*.35+this.player.vx*.18,0,this.world.length-this.viewWidth)-this.cam)*Math.min(1,dt*5);
+    if(this.dead)return;this.updateBoss(dt);if(this.dead)return;this.updateSlap();if(this.complete)return;this.updateShots(dt);if(this.dead||this.complete)return;this.updatePickups(dt);this.updateSecrets(dt,input);
+    this.updateCamera(dt);
   }
 }
+// Rematches share campaign combat, but never its loot, checkpoint or payouts.
+export function startRematch(save,chapter){
+  if(!Number.isInteger(chapter)||chapter>save.unlocked||!CHAPTERS[chapter-1]?.boss)return null;
+  const g=new Game(chapter,save.settings,save.items);
+  g.arenaOnly=true;
+  g.player.x=g.world.boss.arena-60;
+  for(const key of ['enemies','checkpoints','signs','stashes','pickups'])g.world[key]=[];
+  g.secrets=[];
+  g.updateCamera();
+  return g;
+}
+export function recordRematch(save,g){
+  if(!g.arenaOnly||!g.complete||!g.world.boss.dead||g.dead||g.settled)return null;
+  g.settled=true;
+  const key=g.chapter+'-'+g.settings.difficulty,ms=Math.max(1,Math.round(g.time*1000));
+  const best=save.rematches[key]||Infinity;
+  save.rematches[key]=Math.min(ms,best);
+  return {ms,record:ms<best,best:save.rematches[key]};
+}
 export function settleRun(save,game) {
-  if(!game.complete||game.settled)return null;game.settled=true;
+  if(game.arenaOnly||!game.complete||game.settled)return null;game.settled=true;
   const old=save.best[game.chapter],first=!old;
   save.bounties??=[];
   const earned=BOUNTIES.filter(b=>b.chapter===game.chapter&&!save.bounties.includes(b.id)&&bountyProgress(b,game).earned);

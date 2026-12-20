@@ -19,19 +19,23 @@ export function trimFrame(pixels,width,height,frame){
 }
 
 export async function prepareArtwork(images,frames,onProgress=()=>{}){
-  const crops={},views={},cache=new Map(),pixels=new Map();
-  const entries=Object.entries(frames);let scans=0,done=0;
+  const crops={},views={},cache=new Map();
+  // Process one sheet at a time so the phone never needs all RGBA readbacks at once.
+  const entries=Object.entries(frames).sort((a,b)=>a[1].sheet.localeCompare(b[1].sheet));
+  let scans=0,done=0,activeSheet=null,pixels=null;
   for(const [name,r]of entries){
     const key=JSON.stringify([r.sheet,r.x,r.y,r.w,r.h,r.omit]);
     let entry=cache.get(key);
     if(!entry){
       const im=images[r.sheet];
-      if(!pixels.has(r.sheet)){
+      if(activeSheet!==r.sheet){
+        activeSheet=r.sheet;pixels=null;
         const sheet=document.createElement('canvas');sheet.width=im.width;sheet.height=im.height;
         const c=sheet.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0);
-        pixels.set(r.sheet,c.getImageData(0,0,im.width,im.height).data);
+        pixels=c.getImageData(0,0,im.width,im.height).data;
+        sheet.width=sheet.height=0;
       }
-      const crop=trimFrame(pixels.get(r.sheet),im.width,im.height,r);scans++;
+      const crop=trimFrame(pixels,im.width,im.height,r);scans++;
       const view=document.createElement('canvas');view.width=crop.w+4;view.height=crop.h+4;
       const c=view.getContext('2d');c.drawImage(im,crop.x,crop.y,crop.w,crop.h,2,2,crop.w,crop.h);
       for(const q of r.omit||[])c.clearRect(q.x-crop.x+2,q.y-crop.y+2,q.w,q.h);
@@ -51,7 +55,7 @@ export function prepareScenery(images,crops){
     view.getContext('2d').drawImage(im,0,0,view.width,view.height);backgrounds[name]=view;
   }
   for(let i=0;i<8;i++){
-    const name='terrain'+i,r=crops[name],im=images[name],view=document.createElement('canvas');
+    const name='terrain'+i,r=crops[name],im=images.terrain,view=document.createElement('canvas');
     view.height=i%2?58:142;view.width=Math.ceil(view.height*r.w/r.h);
     view.getContext('2d').drawImage(im,r.x,r.y,r.w,r.h,0,0,view.width,view.height);tiles[name]=view;
   }

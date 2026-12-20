@@ -97,7 +97,7 @@ test('each boss announces attacks, recovers, and can be defeated; Chips has two 
       b.phase='recover';for(let i=0;i<18;i++)g.damageBoss(1);
       assert.ok(b.enraged);assert.equal(b.dead,false);assert.equal(b.hp,14);
       b.flash=0;b.phase='recover';for(let i=0;i<14;i++)g.damageBoss(1);
-    }else g.damageBoss(100);
+    }else g.damageBoss(100,'slap'); // Melee also works through Tank’s rifle guard.
     assert.equal(b.dead,true);assert.ok(g.events.some(e=>e.type==='boss-defeated'));
   }
 });
