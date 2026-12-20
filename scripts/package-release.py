@@ -1,7 +1,7 @@
 """Bundle the playable edition and its complete allowlisted source (Python 3)."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-import argparse, shutil
+import argparse, json, shutil
 
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=root/'dist/packages');args=parser.parse_args()
@@ -14,7 +14,8 @@ for name in allowed:
 html=root/'dist/BigMoneyRustlas.html'
 if not html.is_file():raise SystemExit('Run npm run build first.')
 shutil.copy2(html,out/'BigMoneyRustlas.html')
-readme='''BIG MONEY RUSTLAS — FULL GAME PACKAGE — VERSION 3.1.2
+version=json.loads((root/'package.json').read_text())['version']
+readme=f'''BIG MONEY RUSTLAS — FULL GAME PACKAGE — VERSION {version}
 
 Open BigMoneyRustlas.html in a modern browser to play. Images, font, all 46 original sounds and the supplied theme.m4a are embedded. If local-file saving is restricted, use the local server below.
 Direct local-file launching has not been browser-tested here.
@@ -31,12 +32,21 @@ CONTROLS
 A/D or arrows: move. Space: jump (hold for height). J: fire. K: pimp hand.
 Shift: dodge. Q: High Noon (RB on controller, or tap the gold meter).
 R: reload. E: inspect. Esc: pause. Touch controls appear automatically.
-Version 3.1 adds original brass-and-leather buttons, at least 64 x 64 pixels,
+The game uses brass-and-leather buttons, at least 64 x 64 pixels,
 with larger Shoot/Jump controls, readiness bars, and a dedicated High Noon button.
 Portrait and landscape layouts reserve a separate control area below the playfield.
 Version 3.1.1 fills the mobile play area, follows rotation and browser resizing,
 keeps status panels separate, and fits compact icons within their buttons.
+Version 3.1.3 follows the visible mobile viewport, including toolbar changes and
+rotation. The member site also reserves a separate, unobstructed game window.
 Sanchez’s training uses the pimp hand; Sugar then learns to draw with his other hand.
+
+NEW IN 3.2
+Select Boss rematches to practice any unlocked boss and chase your best time
+on each difficulty. Your campaign checkpoint, gold and rewards stay intact.
+Tap Reload once in the gold zone for an instant refill. A miss costs no extra time.
+Roll through shots for High Noon charge. The final duel uses a fixed pistol.
+Blue armor blocks ordinary rounds. Strike on green. The progress bar marks wells.
 
 FRONTIER EXPANSION
 12 chapters across three acts. Longer roads, more patrols, clearer story progression.
@@ -45,7 +55,9 @@ FRONTIER EXPANSION
 Six-frame walking cycle, new original masked Foot design, gunfighter Poot and Chips.
 Darker playfields, detailed wells/exits, new pickups, equipment and discovery props.
 Chips’ finale is a fast pistol duel: two hits kill, on every difficulty. Read his aim,
-dodge his rounds, and shoot during the reload. Gear and High Noon are suspended.
+dodge his rounds, and shoot during the reload. Gear and High Noon are suspended. Your purchases remain owned.
+The optional 90-second bounty times each duel attempt; failed attempts and the
+approach do not count, and exceeding 90 seconds does not end the game.
 Version-2 saves migrate to the expanded route; upgraded loot survives checkpoints.
 See Source/docs/FRONTIER.md and Source/docs/FRONTIER_ART.md.
 
@@ -60,7 +72,7 @@ Other inherited film-image and soundtrack files remain excluded.
 Rye font uses SIL Open Font License; see Source/fonts/OFL.txt.
 
 VALIDATION
-44 automated checks pass, including an input-only campaign playthrough, all gaps/shelves,
+59 automated checks pass, including an input-only campaign playthrough, all gaps/shelves,
 all discoveries, upgrades, migration, two-hit duel restrictions and audio regressions.
 Browser checks cover sprite crops, audio output/mute/pause, and phone-sized layouts.
 Physical phone/controller testing and subjective listening remain to be done.
@@ -68,7 +80,7 @@ Asset scope: Source/docs/ART_AND_RIGHTS.md. No independent legal clearance is cl
 
 REPOSITORY
 https://github.com/kirkcreason-dev/BigMoneyRustlas
-Playable: https://kirkcreason-dev.github.io/BigMoneyRustlas/
+Member arcade: https://jcwlunacy.net/#games
 '''
 for filename,prefix,full in [('BigMoneyRustlas-source.zip','BigMoneyRustlas',False),('BigMoneyRustlas-Full.zip','Source',True)]:
  target=out/filename;tmp=out/(filename+'.tmp')
@@ -81,4 +93,4 @@ for filename,prefix,full in [('BigMoneyRustlas-source.zip','BigMoneyRustlas',Fal
   assert sum(name.startswith(prefix+'/sound/') and name.endswith('.wav') for name in z.namelist())==46
  tmp.replace(target)
  print(f'{target.name}: {target.stat().st_size/1048576:.1f} MB; verified')
-(out/'START-HERE.md').write_text('# Big Money Rustlas — version 3.1.2\n\n'+readme[readme.index('Open BigMoneyRustlas.html'):])
+(out/'START-HERE.md').write_text(f'# Big Money Rustlas — version {version}\n\n'+readme[readme.index('Open BigMoneyRustlas.html'):])

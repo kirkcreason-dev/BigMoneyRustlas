@@ -55,7 +55,7 @@ test('bounties pay once on completion, survive save migration, and require their
   const next=new Game(1);next.world.stashes.forEach(c=>next.breakStash(c));next.relics=3;next.bestCombo=3;next.complete=true;
   assert.equal(settleRun(save,next).bountyGold,0);save.bounties.push('fake','1-stashes');assert.equal(sanitizeSave(save).bounties.length,3);
   const clean=BOUNTIES.find(b=>b.kind==='clean'),cleanRun=new Game(clean.chapter);cleanRun.complete=true;cleanRun.deaths=1;assert.equal(bountyProgress(clean,cleanRun).earned,false);
-  const timed=BOUNTIES.find(b=>b.kind==='time'),timedRun=new Game(timed.chapter);timedRun.complete=true;timedRun.time=CHAPTERS[timed.chapter-1].par+.1;assert.equal(bountyProgress(timed,timedRun).earned,false);
+  const timed=BOUNTIES.find(b=>b.kind==='time'),timedRun=new Game(timed.chapter);timedRun.complete=true;timedRun.duelTime=90.1;assert.equal(bountyProgress(timed,timedRun).earned,false);
 });
 test('new checkpoint fields reject invalid charge and unknown loot without breaking older runs',()=>{
   const save=defaultSave();save.run={chapter:1,checkpoint:100,noon:Infinity,noonUses:-6,smashed:['stash1','stash1','stash9']};

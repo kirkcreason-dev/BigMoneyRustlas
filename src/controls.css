@@ -97,3 +97,114 @@ button.text-button{min-height:52px;padding:14px;font-size:12px;border-radius:4px
   .touch-mode.game-playing #hint{bottom:calc(107px + env(safe-area-inset-bottom))}
 }
 @media(min-width:1051px){#touch .control-label{font-size:13px}}
+
+#duel-clock{display:block;margin-top:5px;font:700 9px/1.2 Arial,sans-serif;color:#ffe0a2}
+/* Short portrait viewports retain large targets while giving the trail room. */
+@media(orientation:portrait) and (max-height:600px){
+  #touch{--control-size:64px;--dock-height:calc(220px + env(safe-area-inset-bottom))}
+  .touch-mode.game-playing #game{top:calc(80px + env(safe-area-inset-top));height:calc(100% - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .touch-mode .hud-middle,.touch-mode #badges,.touch-mode #score-hud{display:none}
+  .touch-mode #weapon{top:84px;left:12px;right:auto;width:112px}
+  .touch-mode #boss-hud{top:84px;left:auto;right:10px;transform:none;width:calc(100% - 148px)}
+  .touch-mode.game-playing #hint{bottom:calc(224px + env(safe-area-inset-bottom));font-size:9px}
+}
+@media(orientation:landscape) and (max-height:300px){
+  .touch-mode #weapon,.touch-mode #badges,.touch-mode #score-hud{display:none}
+  .touch-mode #boss-hud{top:76px;padding:3px 8px}
+  .touch-mode #boss-hud>div:first-child{margin-bottom:3px;font-size:8px}
+}
+
+/* Quick Draw: the same timing marks appear by the cylinder and under the thumb. */
+#reload-track,.control-track.reload-meter{height:6px;border-radius:2px;background:#120a05;overflow:hidden}
+#reload-track{width:100%;margin-top:4px}
+#touch .control-track.reload-meter{bottom:5px;left:8px;right:8px}
+#hud:is([data-reload=timing],[data-reload=ready]) #reload-track,
+#touch:is([data-reload=timing],[data-reload=ready]) .reload-meter{
+  background:linear-gradient(to right,#100906 var(--zone-start),#ffc247 var(--zone-start) var(--zone-end),#100906 var(--zone-end))
+}
+#reload-track i,#touch .reload-meter i{background:#fff4dc;transform-origin:left;border-right:3px solid #812718}
+#touch[data-reload=ready] .control-reload{
+  background:linear-gradient(#fff0ac,#e7a636);border-color:#fff7c2;color:#3f1c0c;
+  box-shadow:0 0 16px #ecb94fa1,inset 0 0 0 2px #73341a,0 5px #3c180b
+}
+#hud[data-reload=ready] #weapon-label{color:#ffda72;font-weight:bold}
+#boss-hud[data-phase=tell]{border-color:#fc9259}
+#boss-hud[data-phase=tell] #boss-state{color:#ffc593}
+#boss-hud[data-phase=open]{border-color:#a6f0ac}
+#boss-hud[data-phase=open] #boss-state{color:#a6f0ac;font-weight:900}
+#boss-hud #boss-state{font-weight:bold;font-size:11px}
+#boss-hud>div:first-child{align-items:center}
+#touch .touch-move{touch-action:none}
+#touch button.pressed{transition:none}
+.game-playing.showdown #hint:not(.discovery){display:none}
+.touch-mode.game-playing #weapon-label{font-weight:700}
+.touch-mode.game-playing #health{white-space:nowrap}
+.touch-mode.game-playing #shield{letter-spacing:.02em;font-size:8px}
+@media(orientation:portrait){
+  .touch-mode.game-playing .hud-left{max-width:calc(100% - 165px);padding:4px 7px;line-height:1}
+  .touch-mode.game-playing #health{margin-top:2px}
+  .touch-mode.game-playing #score-hud span{line-height:1}
+  .touch-mode #score-hud,.touch-mode #badges{top:73px}
+  .touch-mode #weapon{padding:5px 7px}
+  .touch-mode.game-playing #health{font-size:clamp(13px,4.25vw,19px);letter-spacing:1px}
+  .touch-mode .hud-left .eyebrow{font-size:9px}
+  .touch-mode #boss-hud #boss-state{font-size:10px}
+  .touch-mode #boss-hud{top:151px}
+  .touch-mode.game-playing #weapon-label{font-size:9px;margin-top:3px}
+  .touch-mode .hud-middle strong{font-size:11px}
+  .touch-mode .hud-middle .eyebrow{font-size:9px}
+  .touch-mode #score-hud span{font-size:8px}
+  .touch-mode #score-hud strong{font-size:11px}
+  .touch-mode #toast{width:max-content;max-width:90%}
+  .melee-only .touch-utilities{grid-template-columns:1fr 1fr}
+  .melee-only #touch .control-jump{grid-column:span 2;width:100%}
+}
+@media(orientation:portrait) and (max-height:600px){
+  .touch-mode #boss-hud{top:85px}
+  .touch-mode #boss-hud #boss-state{font-size:9px}
+  .touch-mode #boss-hud>div:first-child{letter-spacing:0}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .touch-mode.game-playing .hud-left,.touch-mode.game-playing .hud-right,
+  .touch-mode.game-playing .hud-middle{top:5px;padding:4px 7px}
+  .touch-mode.game-playing .hud-right{padding:0 0 0 6px}
+  .touch-mode.game-playing #health{font-size:16px;letter-spacing:1px;margin-top:0}
+  .touch-mode.game-playing #weapon{top:66px;left:max(12px,env(safe-area-inset-left));padding:4px 7px}
+  .touch-mode.game-playing #rounds{height:10px;gap:4px}
+  .touch-mode.game-playing .round{height:10px;width:5px}
+  .touch-mode.game-playing #weapon-label{font-size:8px;letter-spacing:0;margin-top:3px}
+  .touch-mode.game-playing .hud-middle{width:min(235px,35vw)}
+  .touch-mode.game-playing .hud-middle strong{font-size:10px;margin-top:3px}
+  .touch-mode.game-playing .trail{margin-top:4px}
+  .touch-mode.game-playing #badges{top:76px;font-size:14px}
+  .touch-mode.game-playing #score-hud{top:96px}
+  .touch-mode.game-playing.showdown .hud-middle{display:none}
+  .touch-mode.game-playing #boss-hud{top:6px;width:min(360px,calc(100% - 345px));padding:6px 8px}
+  .touch-mode.game-playing #boss-hud>div:first-child{font-size:10px;gap:4px;margin-bottom:4px}
+  .touch-mode.game-playing #boss-state{font-size:10px}
+  .touch-mode.game-playing #toast{top:22%;padding:5px 12px}
+}
+@media(orientation:landscape) and (max-height:340px){
+  .touch-mode.game-playing #badges,.touch-mode.game-playing #score-hud{display:none}
+  .touch-mode.game-playing .hud-middle{display:none}
+  .touch-mode.game-playing #hint{left:50%;top:10px;bottom:auto;max-width:calc(100% - 340px);width:max-content}
+  .touch-mode.game-playing #toast{top:12px;max-width:55%}
+}
+@media(orientation:landscape) and (max-width:540px){
+  #touch:not([hidden]){display:grid;inset:auto 0 0;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,64px);
+    place-items:center;gap:6px;padding:0 max(6px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  #touch .touch-move,#touch .touch-actions,#touch .touch-utilities{display:contents}
+  #touch .game-control{width:100%;max-width:82px}
+  #touch .control-left{grid-area:1/1}#touch .control-right{grid-area:1/2}#touch .control-down{grid-area:2/1}
+  #touch .control-interact{grid-area:2/2}#touch .control-reload{grid-area:1/3}#touch .control-special{grid-area:2/3}
+  #touch .control-slap{grid-area:1/4}#touch .control-roll{grid-area:1/5}#touch .control-fire{grid-area:2/4}#touch .control-jump{grid-area:2/5}
+  .touch-mode.game-playing #boss-hud{width:calc(100% - 300px)}
+  .touch-mode.game-playing #boss-hud>div:first-child{flex-wrap:wrap;letter-spacing:0}
+}
+
+#hud.practice #score-hud,#hud.practice #badges,#hud.practice .trail{display:none}
+#hud.practice .hud-middle strong{margin-bottom:3px}
+@media(orientation:portrait) and (max-width:360px){
+  .touch-mode .hud-middle strong{font-size:9px}
+  .touch-mode .hud-middle .eyebrow{letter-spacing:0;font-size:8px}
+}

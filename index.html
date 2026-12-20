@@ -43,8 +43,8 @@
   <meta name="description" content="The first official Big Money Rustlas video game. Ride as Sugar Wolf through twelve chapters of Western action, collect lost badges, and take Mud Bug back from Big Baby Chips.">
   <title>Big Money Rustlas — The Official Game</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=3.1.2">
-  <link rel="stylesheet" href="src/controls.css?v=3.1.2">
+  <link rel="stylesheet" href="style.css?v=3.2.0">
+  <link rel="stylesheet" href="src/controls.css?v=3.2.0">
 </head>
 <body>
   <main id="app">
@@ -53,26 +53,26 @@
     <div id="vignette" aria-hidden="true"></div>
     <div id="hud" hidden>
       <div class="hud-left"><span class="eyebrow">SUGAR WOLF</span><div id="health" aria-label="Health"></div><div id="shield" class="tiny"></div></div>
-      <div class="hud-middle"><span id="chapter-label" class="eyebrow"></span><strong id="place-label"></strong><div class="trail"><i id="trail-fill"></i></div></div>
+      <div class="hud-middle"><span id="chapter-label" class="eyebrow"></span><strong id="place-label"></strong><div class="trail"><i id="trail-fill"></i><span id="well-marks"></span></div></div>
       <div class="hud-right"><span id="gold">0</span><span class="gold-icon">◈</span><button id="pause" class="icon-button" aria-label="Pause game" title="Pause (Escape)"><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-pause"/></svg></button></div>
-      <div id="weapon"><div id="rounds"></div><span id="weapon-label"></span><div id="reload-track"><i id="reload-fill"></i></div></div>
+      <div id="weapon"><div id="rounds"></div><span id="weapon-label"></span><div id="reload-track" class="reload-meter"><i id="reload-fill"></i></div></div>
       <div id="ability-hud"><div class="ability"><span>SLAP <b id="slap-status">READY</b></span><i id="slap-fill"></i></div><div class="ability"><span>DODGE <b id="roll-status">READY</b></span><i id="roll-fill"></i></div><button id="noon-button" class="ability" data-tap="special" data-state="charging" disabled title="High Noon · Q / RB"><span>HIGH NOON <b id="noon-status">0%</b></span><i id="noon-fill"></i></button></div>
       <div id="score-hud"><span id="combo-label">TRAIL SCORE</span><strong id="run-score">0</strong><i id="combo-fill"></i></div>
       <div id="badges" aria-label="Lost badges collected"></div>
-      <div id="boss-hud" hidden><div><span id="boss-name"></span><span id="boss-state"></span></div><div class="boss-track"><i id="boss-fill"></i></div></div>
+      <div id="boss-hud" hidden><div><span id="boss-name"></span><span id="boss-state"></span></div><div class="boss-track"><i id="boss-fill"></i></div><span id="duel-clock" hidden></span></div>
       <div id="control-strip"><span><kbd>A</kbd><kbd>D</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span class="gun-control"><kbd>J</kbd> Shoot</span><span><kbd>K</kbd> Slap</span><span class="gun-control"><kbd>R</kbd> Reload</span><span><kbd>SHIFT</kbd> Dodge</span><span><kbd>Q</kbd> High Noon</span></div>
     </div>
     <section id="menu" aria-label="Main menu"></section>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="hint" role="status"></div>
     <div id="touch" hidden aria-label="Touch controls">
-      <div class="touch-utilities"><button class="game-control control-interact" data-tap="interact" aria-label="Inspect secret" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-interact"/></svg><span class="control-label">LOOK</span></button><button class="game-control control-reload" data-tap="reload" aria-label="Reload" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-reload"/></svg><span class="control-label">RELOAD</span></button><button class="game-control control-special" data-tap="special" aria-label="High Noon: earn charge with combat and loot"  id="touch-noon" data-state="charging" disabled><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-special"/></svg><span class="control-label">HIGH NOON</span><span class="control-track" aria-hidden="true"><i id="touch-special-fill"></i></span><small id="touch-noon-status" aria-hidden="true">0%</small></button></div>
+      <div class="touch-utilities"><button class="game-control control-interact" data-tap="interact" aria-label="Inspect secret" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-interact"/></svg><span class="control-label">LOOK</span></button><button class="game-control control-reload" id="touch-reload" data-tap="reload" aria-label="Reload" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-reload"/></svg><span class="control-label" id="touch-reload-label">RELOAD</span><span class="control-track reload-meter" id="touch-reload-track" hidden><i id="touch-reload-fill"></i></span></button><button class="game-control control-special" data-tap="special" aria-label="High Noon: earn charge with combat and loot"  id="touch-noon" data-state="charging" disabled><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-special"/></svg><span class="control-label">HIGH NOON</span><span class="control-track" aria-hidden="true"><i id="touch-special-fill"></i></span><small id="touch-noon-status" aria-hidden="true">0%</small></button></div>
       <div class="touch-move"><button class="game-control control-left" data-hold="left" aria-label="Move left" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-left"/></svg><span class="control-label">LEFT</span></button><button class="game-control control-right" data-hold="right" aria-label="Move right" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-right"/></svg><span class="control-label">RIGHT</span></button><button class="game-control control-down" data-hold="down" aria-label="Drop through platform" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-down"/></svg><span class="control-label">DOWN</span></button></div>
       <div class="touch-actions"><button class="game-control control-slap" data-hold="slap" aria-label="Slap" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-slap"/></svg><span class="control-label">SLAP</span><span class="control-track" aria-hidden="true"><i id="touch-slap-fill"></i></span></button><button class="game-control control-roll" data-tap="roll" aria-label="Dodge" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-roll"/></svg><span class="control-label">DODGE</span><span class="control-track" aria-hidden="true"><i id="touch-roll-fill"></i></span></button><button class="game-control control-fire" data-hold="fire" aria-label="Shoot" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-fire"/></svg><span class="control-label">SHOOT</span><span class="control-track" aria-hidden="true"><i id="touch-fire-fill"></i></span></button><button class="game-control control-jump" data-hold="jump" aria-label="Jump" ><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#control-jump"/></svg><span class="control-label">JUMP</span></button></div>
     </div>
     <div id="loading"><span class="eyebrow">THE FIRST OFFICIAL VIDEO GAME</span><h1><img src="art/title-wordmark.png" alt="Big Money Rustlas"></h1><div class="loading-track"><i id="loading-progress"></i></div><p id="loading-text">Saddling up…</p><img class="loading-studio" src="art/creaso-norse.png" alt="CREASO·NORSE" width="444" height="90"></div>
     <noscript>This game needs JavaScript enabled to play.</noscript>
   </main>
-  <script type="module" src="game.js?v=3.1.2"></script>
+  <script type="module" src="game.js?v=3.2.0"></script>
 </body>
 </html>

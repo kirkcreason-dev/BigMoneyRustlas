@@ -8,7 +8,7 @@ export function soundCue(type,data={}){
   if(type==='footstep')return `step_${data.surface==='wood'?'wood':'dirt'}${data.variant%3||0}`;
   if(type==='enemy-shot')return data.kind==='axe'?'pie_throw':'enemy_shot';
   if(type==='boss-tell')return data.attack==='high'?'warning_high':data.attack==='charge'?'warning_charge':'warning_low';
-  return {'noon-ready':'relic','high-noon':'shield',stash:'bullet_hit',shoot:'revolver',slap:'stretch','slap-extend':'hand_snap','slap-recoil':'recoil',parry:'ricochet',reload:'reload_open',loaded:'reload_close',jump:'jump',land:'land',roll:'roll',hurt:'hurt',death:'death',coin:'coin',relic:'relic',secret:'secret',checkpoint:'checkpoint',heal:'heal',shield:'shield',slam:'slam',rage:'rage','boss-start':'warning_charge','boss-defeated':'victory',complete:'victory',buy:'coin',click:'click'}[type]||null;
+  return {'clean-dodge':'brush',rally:'rage','guard':'ricochet','quick-load':'reload_close','noon-ready':'relic','high-noon':'shield',stash:'bullet_hit',shoot:'revolver',slap:'stretch','slap-extend':'hand_snap','slap-recoil':'recoil',parry:'ricochet',reload:'reload_open',loaded:'reload_close',jump:'jump',land:'land',roll:'roll',hurt:'hurt',death:'death',coin:'coin',relic:'relic',secret:'secret',checkpoint:'checkpoint',heal:'heal',shield:'shield',slam:'slam',rage:'rage','boss-start':'warning_charge','boss-defeated':'victory',complete:'victory',buy:'coin',click:'click'}[type]||null;
 }
 
 export class SoundEngine {
@@ -85,13 +85,15 @@ export class SoundEngine {
     const cue=soundCue(type,data);if(!cue||!this.ctx||!this.getSettings().sound)return;
     const t=this.ctx.currentTime,throttle={coin:.045,impact:.035,parry:.07,'enemy-shot':.045,footstep:.07}[type]||0;
     if(t-(this.lastCue.get(type)??-10)<throttle)return;this.lastCue.set(type,t);
-    const g=this.getGame(),pan=Number.isFinite(data.x)?(data.x-(g?.cam||0)-640)/640*.8:0;
+    const g=this.getGame(),half=(g?.viewWidth||1280)/2,pan=Number.isFinite(data.x)?(data.x-(g?.cam||0)-half)/half*.8:0;
     const distant=Number.isFinite(data.x)&&g?limit(1-Math.abs(data.x-g.player.x)/1800,.3,1):1;
-    const gains={shoot:.83,slap:.48,'slap-extend':.78,'slap-recoil':.55,impact:.80,footstep:.27,land:.46,jump:.4,roll:.43,coin:.50,'enemy-shot':.59,'boss-tell':.83,hurt:.77,death:.65,click:.48};
+    const gains={shoot:.83,slap:.48,'slap-extend':.78,'slap-recoil':.55,impact:.80,guard:.26,rally:.55,'clean-dodge':.9,footstep:.27,land:.46,jump:.4,roll:.43,coin:.50,'enemy-shot':.59,'boss-tell':.83,hurt:.77,death:.65,click:.48};
     const rate=['shoot','enemy-shot','footstep','impact','coin','land'].includes(type)?1+(Math.random()-.5)*.09:1;
     this.play(cue,{gain:(gains[type]??.65)*distant,rate,pan});
     if(type==='stash')this.play('coin',{at:t+.09,gain:.65,pan});
     if(type==='high-noon'){this.play('hand_snap',{at:t+.06,gain:.7});this.duckMusic(.4,.6);}
+    if(type==='clean-dodge')this.play('harmonic',{at:t+.025,gain:.32,rate:1.5,pan,duration:.35});
+    if(type==='quick-load')this.play('coin',{at:t+.05,gain:.42,rate:1.35});
     if(type==='reload')this.play('reload_turn',{at:t+.14,gain:.4,rate:g?.items.reload?1.3:1});
     if(['shoot','slap-extend','hurt','boss-tell','slam','rage','secret'].includes(type))this.duckMusic(type==='boss-tell'?.42:.65,type==='rage'?.8:.20);
   }
