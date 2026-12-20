@@ -1,10 +1,11 @@
-import { fitGameViewport } from './src/viewport.js?v=3.2.0';
-import { SoundEngine } from './src/audio.js?v=3.2.0';
-import { Game, RELOAD_ZONE, gunStats, startRematch, recordRematch, BOUNTIES, bountyProgress, SLAP_DURATION, slapPose, slapReach, CHAPTERS, ENEMIES, BOSSES, UPGRADES, DIFFICULTIES, WIDTH, HEIGHT, FLOOR, clamp, defaultSave, sanitizeSave, settleRun, purchase } from './src/core.js?v=3.2.0';
+import { fitGameViewport } from './src/viewport.js?v=3.3.0';
+import { SoundEngine } from './src/audio.js?v=3.3.0';
+import { Game, RELOAD_ZONE, gunStats, startRematch, recordRematch, BOUNTIES, bountyProgress, SLAP_DURATION, slapPose, slapReach, CHAPTERS, ENEMIES, BOSSES, UPGRADES, DIFFICULTIES, WIDTH, HEIGHT, FLOOR, clamp, defaultSave, sanitizeSave, settleRun, purchase } from './src/core.js?v=3.3.0';
 
-import { SECRETS } from './src/secrets.js';
-import { ASSETS, FRAMES, backgroundUrl } from './src/assets.js';
-import { canvasSize, prepareArtwork, prepareScenery } from './src/presentation.js?v=3.2.0';
+import { DECK, TABLES, makeDeal, turnCard, clearMiss, bankDeal, deckCount, marshalEarned, claimDiscovery } from './src/deal.js?v=3.3.0';
+import { SECRETS } from './src/secrets.js?v=3.3.0';
+import { ASSETS, FRAMES, backgroundUrl } from './src/assets.js?v=3.3.0';
+import { canvasSize, prepareArtwork, prepareScenery } from './src/presentation.js?v=3.3.0';
 
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false});
 fitGameViewport(window, $('app'));
@@ -28,9 +29,10 @@ function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catc
 function siteReport(ev,extra={}){
   try{
     if(window.parent===window)return;
-    const best=Object.values(save.best);
+    // Keep the member site's original 48-secret Marshal award independent of the new deck.
+    const best=Object.values(save.best),cards=deckCount(save.secrets);
     const summary={cleared:best.length,beaten:!!save.beaten,badges:best.reduce((n,b)=>n+(b.relics||0),0),threeStar:best.filter(b=>b.relics>=3).length,
-      clean:best.filter(b=>b.clean).length,secrets:save.secrets.length,secretsTotal:SECRETS.length,chapters:CHAPTERS.length,items:Object.values(save.items).filter(Boolean).length,itemsTotal:UPGRADES.length,gold:save.coins,
+      clean:best.filter(b=>b.clean).length,secrets:save.secrets.length-cards,secretsTotal:SECRETS.length-DECK.length,cards,cardsTotal:DECK.length,chapters:CHAPTERS.length,items:Object.values(save.items).filter(Boolean).length,itemsTotal:UPGRADES.length,gold:save.coins,
       bosses:CHAPTERS.map((c,i)=>c.boss&&save.best[i+1]?c.boss:null).filter(Boolean)};
     window.parent.postMessage({type:'jcw-game',game:'bmr',v:1,ev,summary,...extra},'*');
   }catch{}
@@ -47,6 +49,7 @@ const btn=(label,action,kind='secondary',extra='')=>`<button class="${kind}" dat
 const header=(eyebrow,title,sub='',right='')=>`<div class="panel-header"><div class="panel-heading"><span class="eyebrow">${eyebrow}</span><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div>${right||btn('← Back','home','text-button')}</div>`;
 const balance=()=>`<div class="balance"><small>YOUR GOLD</small>◈ ${save.coins}</div>`;
 function show(html,nextMode){
+  clearTimeout(missTimer);currentDeal=null;
   for(const timer of introTimers)clearTimeout(timer);introTimers=[];
   mode=nextMode;clearInput();accumulator=0;$('menu').innerHTML=html;$('menu').scrollTop=0;$('menu').setAttribute('aria-label',nextMode==='playing'?'Game':nextMode+' menu');
   if(game)for(const key of ['jumpBuffer','rollBuffer','slapBuffer','fireBuffer'])game.player[key]=0;
@@ -57,7 +60,7 @@ function show(html,nextMode){
   if(!playing){clearTimeout(toastTimer);$('toast').classList.remove('show');}
   if(playing){audio.musicPlay();$('hint').textContent=hintText(game.secretPrompt||game.lastSign);document.body.classList.toggle('melee-only',!!(game.world.def.training||game.world.def.meleeOnly));}else{audio.pause(mode==='paused');}
   resize();
-  if(html)requestAnimationFrame(()=>{const el=$('menu').querySelector('button.primary:not(:disabled)')||$('menu').querySelector('button:not(:disabled),select,input[type=range]');el?.focus({preventScroll:true});});
+  if(html)requestAnimationFrame(()=>{const el=$('menu').querySelector('.match-table button,button.primary:not(:disabled)')||$('menu').querySelector('button:not(:disabled),select,input[type=range]');el?.focus({preventScroll:true});});
 }
 function intro(){
   clearTimeout(toastTimer);$('toast').classList.remove('show');
@@ -69,11 +72,11 @@ function intro(){
 function home(){
   game=null;
   const continuation=save.run?`CONTINUE CHAPTER ${save.run.chapter}`:save.unlocked>1&&!save.beaten?`RIDE ON · CHAPTER ${save.unlocked}`:save.beaten?'RIDE AGAIN':'START YOUR STORY';
-  show(`<div class="home"><header class="topbar"><div class="brand-mark"><img src="icon.svg" alt="Sheriff star"><span>BIG MONEY RUSTLAS</span></div><div class="topbar-right"><span class="official">THE FIRST OFFICIAL VIDEO GAME</span>${btn('⚙','settings','icon-button','aria-label="Settings"')}</div></header><div class="title-lockup"><h1><img class="title-wordmark" src="${ASSETS.logo}" alt="Big Money Rustlas"></h1><span class="title-kicker">THE OFFICIAL GAME</span></div><div class="home-bottom"><p class="home-tagline">A BADGE. SIX BULLETS. A TOWN TO TAKE BACK.</p><div class="button-row">${btn(`${continuation} <span aria-hidden="true">→</span>`,'continue','primary')}${btn('Chapter select','chapters')}${save.unlocked>=4?btn('Boss rematches','rematches'):''}${btn('The general store','shop')}${btn('Bounty board','bounties')}${btn('Trail secrets','journal')}</div><p class="save-label">${save.run?'Your checkpoint is waiting.':save.beaten?'Mud Bug is free. There’s still gold in those hills.':'Twelve chapters. Four showdowns. Forty-eight dirty little secrets.'}</p><footer class="home-foot"><button class="studio-brand" data-action="intro" aria-label="Replay CREASO NORSE intro"><img src="${ASSETS.studio}" alt="CREASO·NORSE" width="444" height="90"></button><span>KEYBOARD · CONTROLLER · TOUCH</span>${btn('Field guide','guide','text-button')}<button class="text-button" data-action="credits" style="padding:0;font-size:9px">CREDITS / V3.2.0</button></footer></div></div>`,'home');
+  show(`<div class="home"><header class="topbar"><div class="brand-mark"><img src="icon.svg" alt="Sheriff star"><span>BIG MONEY RUSTLAS</span></div><div class="topbar-right"><span class="official">THE FIRST OFFICIAL VIDEO GAME</span>${btn('⚙','settings','icon-button','aria-label="Settings"')}</div></header><div class="title-lockup"><h1><img class="title-wordmark" src="${ASSETS.logo}" alt="Big Money Rustlas"></h1><span class="title-kicker">THE OFFICIAL GAME</span></div><div class="home-bottom"><p class="home-tagline">A BADGE. SIX BULLETS. A TOWN TO TAKE BACK.</p><div class="button-row">${btn(`${continuation} <span aria-hidden="true">→</span>`,'continue','primary')}${btn('Chapter select','chapters')}${save.unlocked>=4?btn('Boss rematches','rematches'):''}${btn('The general store','shop')}${btn('Bounty board','bounties')}${btn('Trail secrets','journal')}</div><p class="save-label">${save.run?'Your checkpoint is waiting.':save.beaten?'Mud Bug is free. There’s still gold in those hills.':'Twelve chapters. Four showdowns. Sixty dirty little secrets.'}</p><footer class="home-foot"><button class="studio-brand" data-action="intro" aria-label="Replay CREASO NORSE intro"><img src="${ASSETS.studio}" alt="CREASO·NORSE" width="444" height="90"></button><span>KEYBOARD · CONTROLLER · TOUCH</span>${btn('Field guide','guide','text-button')}<button class="text-button" data-action="credits" style="padding:0;font-size:9px">CREDITS / V3.3.0</button></footer></div></div>`,'home');
 }
 function chapters(){
   const completed=Object.keys(save.best).length,badges=Object.values(save.best).reduce((n,b)=>n+b.relics,0);
-  show(`<div class="panel-screen">${header('THE ROAD TO MUD BUG','Every town has a story.','Choose a chapter or practice a showdown without changing your checkpoint.',balance())}<div class="button-row">${btn('Boss rematches','rematches','secondary')}${btn('← Main menu','home','text-button')}</div><div class="map-grid">${CHAPTERS.map((c,i)=>{const n=i+1,locked=n>save.unlocked,b=save.best[n];return `<button class="chapter-card ${locked?'locked':''} ${n===save.unlocked?'current':''}" data-action="chapter:${n}" ${locked?'disabled':''} aria-label="Chapter ${n}: ${c.name}${locked?', locked':''}"><div class="chapter-art" style="background-image:url('${backgroundUrl(c.bg)}')"><span class="chapter-number">${String(n).padStart(2,'0')}</span><span class="chapter-type">${locked?'LOCKED':c.boss?'SHOWDOWN':'CHAPTER'}</span></div><div class="chapter-info"><h3>${c.name}</h3><div class="chapter-meta"><span>${locked?'FINISH PREVIOUS CHAPTER':b?`${'★'.repeat(b.relics)}${'☆'.repeat(3-b.relics)}`:c.place}</span><span>${b?fmtTime(b.time):locked?'': '→'}</span></div><div class="chapter-bounties">${locked?'':`${BOUNTIES.filter(b=>b.chapter===n&&save.bounties.includes(b.id)).length}/3 BOUNTIES CLAIMED`}</div></div></button>`;}).join('')}</div><div class="panel-footer"><span>${completed}/${CHAPTERS.length} CHAPTERS CLEARED · ${badges}/${CHAPTERS.length*3} LOST BADGES</span><div class="button-row">${btn('General store','shop','text-button')}${btn('← Main menu','home','secondary')}</div></div></div>`,'chapters');
+  show(`<div class="panel-screen">${header('THE ROAD TO MUD BUG','Every town has a story.','Choose a chapter or practice a showdown without changing your checkpoint.',balance())}<div class="button-row">${btn('Boss rematches','rematches','secondary')}${btn('← Main menu','home','text-button')}</div><div class="map-grid">${CHAPTERS.map((c,i)=>{const n=i+1,locked=n>save.unlocked,b=save.best[n];return `<button class="chapter-card ${locked?'locked':''} ${n===save.unlocked?'current':''}" data-action="chapter:${n}" ${locked?'disabled':''} aria-label="Chapter ${n}: ${c.name}${locked?', locked':''}"><div class="chapter-art" style="background-image:url('${backgroundUrl(c.bg)}')"><span class="chapter-number">${String(n).padStart(2,'0')}</span><span class="chapter-type">${locked?'LOCKED':c.boss?'SHOWDOWN':'CHAPTER'}</span></div><div class="chapter-info"><h3>${c.name}</h3><div class="chapter-meta"><span>${locked?'FINISH PREVIOUS CHAPTER':b?`${'★'.repeat(b.relics)}${'☆'.repeat(3-b.relics)}`:c.place}</span><span>${b?fmtTime(b.time):locked?'': '→'}</span></div><div class="chapter-bounties">${locked?'':`${BOUNTIES.filter(b=>b.chapter===n&&save.bounties.includes(b.id)).length}/3 BOUNTIES · ${save.secrets.includes(DECK[i].id)?DECK[i].card+" FOUND":"CARD MISSING"}`}</div></div></button>`;}).join('')}</div><div class="panel-footer"><span>${completed}/${CHAPTERS.length} CHAPTERS CLEARED · ${badges}/${CHAPTERS.length*3} LOST BADGES</span><div class="button-row">${btn('General store','shop','text-button')}${btn('← Main menu','home','secondary')}</div></div></div>`,'chapters');
 }
 function story(chapter){
   if(chapter>save.unlocked)return;const c=CHAPTERS[chapter-1];
@@ -89,6 +92,8 @@ function start(chapter,resume=false,rematch=false){
   $('hud').classList.toggle('practice',rematch);
   hudElements['well-marks'].innerHTML=game.world.checkpoints.map(well=>
     '<i style="left:'+100*well.x/game.world.exit+'%"></i>').join('');
+  game.marshal=marshalEarned(save.secrets);
+  game.goldSpur=deckCount(save.secrets)===DECK.length;
   for(const secret of game.secrets)secret.found=save.secrets.includes(secret.id);
   show('','playing');$('hint').textContent='';$('hint').classList.remove('discovery');updateHud();
   if(!rematch)toast(game.world.def.duel?'Borrowed six-shooter · Two hits to lose':resume?'Back in the saddle.':`Chapter ${chapter} · ${CHAPTERS[chapter-1].name}`,1800);
@@ -157,7 +162,7 @@ function settings(){
   $('difficulty').addEventListener('change',e=>{save.settings.difficulty=e.target.value;persist();$('difficulty-desc').innerHTML=`${DIFFICULTIES[e.target.value].description}<br>Applies to newly started chapters.`;});
 }
 function guide(){
-  show(`<div class="panel-screen">${header('THE SHERIFF’S FIELD GUIDE','Stay quick. Shoot straight.','Everything you need to take Mud Bug back.')}<div class="guide-grid"><div><h3>The controls</h3><div class="key-table"><span>Move</span><span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span><span>Jump · hold for height</span><span><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></span><span>Fire · hold to keep shooting</span><span><kbd>J</kbd> / <kbd>X</kbd></span><span>Slap · return incoming bullets</span><span><kbd>K</kbd> / <kbd>C</kbd></span><span>High Noon · unleash a full meter</span><kbd>Q</kbd><span>Reload · time the gold zone</span><kbd>R</kbd><span>Dodge · brief invulnerability</span><kbd>SHIFT</kbd><span>Drop through a platform</span><span><kbd>S</kbd> / <kbd>↓</kbd></span><span>Inspect something suspicious</span><kbd>E</kbd><span>Pause</span><span><kbd>ESC</kbd> / <kbd>P</kbd></span></div><div class="guide-note">Controller: left stick / D-pad to move, A to jump, X or RT to fire, Y to slap, B to dodge, LB to reload, LT to inspect, RB for High Noon, Start to pause. Touch controls appear on phones and tablets.</div></div><div><h3>A few things to remember</h3><p><b>Six bullets. Unlimited nerve.</b> Your revolver reloads automatically when empty. Press Reload (R / LB) when the bar hits gold to finish instantly. You get one try per reload. Miss it and you still reload normally. Chips’ borrowed pistol has a fixed reload.</p><p><b>A slap beats a bullet.</b> Slap incoming shots to return them for triple damage. Your arm stretches across the street: wind up, let the palm connect, then recover. Dodge cancels the swing. Roll through a shot for a Close Call and 14 High Noon charge once per roll. Slap and dodge meters show when you can act again; a tap just before they refill is remembered. In Sanchez’s lesson, the pimp hand is your only weapon. The return to town teaches Sugar to draw with his other hand.</p><p><b>Make it High Noon.</b> Combat, returned shots, badges, and gold stashes charge your meter. Press Q, controller RB, or the High Noon button when full for five seconds of faster firing and stronger, faster slaps. It refills your revolver, but you still need to dodge.</p><p><b>Break into Chips’ fortune.</b> Three star-stamped gold stashes sit along each trail. Shoot or slap them for gold and High Noon charge. The bounty board offers 36 optional challenges, each worth 20 extra gold once you finish the chapter.</p><p><b>Chips plays for keeps.</b> The last showdown is a fast pistol duel: two hits kill you. You carry a borrowed six-shooter with a 0.65-second reload. Your purchases stay owned and work again in other chapters. High Noon stays outside the street. The optional 90-second bounty starts when Chips draws and resets after a loss; you can still finish after 90 seconds. Move when his aim locks, dodge the shot, and fire during his reload.</p><p><b>Watch the warning.</b> Enemies flash a gold tell before attacking. Follow the dashed paths. Roll past Stank’s rush, dodge Poot’s sweep, and return Tank’s volleys. Blue armor blocks ordinary bullets. Attack on green.</p><p><b>Wells are your lifeline.</b> They restore health and ammunition, and save your checkpoint. Health packs stay on the trail until you need them. Falling costs a heart. Losing all hearts sends you back with your collected loot intact.</p><p><b>Look up.</b> Each chapter hides three lost sheriff badges. Recover them for bonus gold. Clear without dying to earn a clean-run mark, then replay for a faster time and higher score.</p><p><b>The frontier is deeply weird.</b> Inspect odd props with E, slap suspicious objects, or hold down to pay your respects. Each of 48 secrets earns 15 gold once and an entry in your trail journal. Find them all to become Tumbleweed Marshal.</p><p><b>Gold buys a permanent advantage.</b> It is banked when you finish a chapter. Visit the general store between chapters to improve your gear.</p></div></div><div class="panel-footer"><span>PROGRESS SAVES ON THIS BROWSER AND DEVICE.</span>${btn('Let’s ride',`back:${menuReturn}`,'primary')}</div></div>`,'guide');
+  show(`<div class="panel-screen">${header('THE SHERIFF’S FIELD GUIDE','Stay quick. Shoot straight.','Everything you need to take Mud Bug back.')}<div class="guide-grid"><div><h3>The controls</h3><div class="key-table"><span>Move</span><span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span><span>Jump · hold for height</span><span><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></span><span>Fire · hold to keep shooting</span><span><kbd>J</kbd> / <kbd>X</kbd></span><span>Slap · return incoming bullets</span><span><kbd>K</kbd> / <kbd>C</kbd></span><span>High Noon · unleash a full meter</span><kbd>Q</kbd><span>Reload · time the gold zone</span><kbd>R</kbd><span>Dodge · brief invulnerability</span><kbd>SHIFT</kbd><span>Drop through a platform</span><span><kbd>S</kbd> / <kbd>↓</kbd></span><span>Inspect something suspicious</span><kbd>E</kbd><span>Pause</span><span><kbd>ESC</kbd> / <kbd>P</kbd></span></div><div class="guide-note">Controller: left stick / D-pad to move, A to jump, X or RT to fire, Y to slap, B to dodge, LB to reload, LT to inspect, RB for High Noon, Start to pause. Touch controls appear on phones and tablets.</div></div><div><h3>A few things to remember</h3><p><b>Six bullets. Unlimited nerve.</b> Your revolver reloads automatically when empty. Press Reload (R / LB) when the bar hits gold to finish instantly. You get one try per reload. Miss it and you still reload normally. Chips’ borrowed pistol has a fixed reload.</p><p><b>A slap beats a bullet.</b> Slap incoming shots to return them for triple damage. Your arm stretches across the street: wind up, let the palm connect, then recover. Dodge cancels the swing. Roll through a shot for a Close Call and 14 High Noon charge once per roll. Slap and dodge meters show when you can act again; a tap just before they refill is remembered. In Sanchez’s lesson, the pimp hand is your only weapon. The return to town teaches Sugar to draw with his other hand.</p><p><b>Make it High Noon.</b> Combat, returned shots, badges, and gold stashes charge your meter. Press Q, controller RB, or the High Noon button when full for five seconds of faster firing and stronger, faster slaps. It refills your revolver, but you still need to dodge.</p><p><b>Break into Chips’ fortune.</b> Three star-stamped gold stashes sit along each trail. Shoot or slap them for gold and High Noon charge. The bounty board offers 36 optional challenges, each worth 20 extra gold once you finish the chapter.</p><p><b>Chips plays for keeps.</b> The last showdown is a fast pistol duel: two hits kill you. You carry a borrowed six-shooter with a 0.65-second reload. Your purchases stay owned and work again in other chapters. High Noon stays outside the street. The optional 90-second bounty starts when Chips draws and resets after a loss; you can still finish after 90 seconds. Move when his aim locks, dodge the shot, and fire during his reload.</p><p><b>Watch the warning.</b> Enemies flash a gold tell before attacking. Follow the dashed paths. Roll past Stank’s rush, dodge Poot’s sweep, and return Tank’s volleys. Blue armor blocks ordinary bullets. Attack on green.</p><p><b>Chips’ road crew.</b> Jump, roll or smash through barricades. Slap a wheel back at the gang. Get out of the red circle when a keg lights, or slap the fuse out. A striped patch means an anvil is about to land. Lead an outlaw under it.</p><p><b>Wells are your lifeline.</b> They restore health and ammunition, and save your checkpoint. Health packs stay on the trail until you need them. Falling costs a heart. Losing all hearts sends you back with your collected loot intact.</p><p><b>Look up.</b> Each chapter hides three lost sheriff badges. Recover them for bonus gold. Clear without dying to earn a clean-run mark, then replay for a faster time and higher score.</p><p><b>The frontier is deeply weird.</b> Inspect odd props with E, slap suspicious objects, or hold down to pay your respects. Each of 60 secrets earns 15 gold once. Find the 48 original discoveries for the Marshal star. Each chapter also hides a red playing card. Your first card opens Hack’s Double Deal in Trail secrets.</p><p><b>Gold buys a permanent advantage.</b> It is banked when you finish a chapter. Visit the general store between chapters to improve your gear.</p></div></div><div class="panel-footer"><span>PROGRESS SAVES ON THIS BROWSER AND DEVICE.</span>${btn('Let’s ride',`back:${menuReturn}`,'primary')}</div></div>`,'guide');
 }
 function results(result){
   const final=game.chapter===CHAPTERS.length,c=game.world.def;
@@ -167,11 +172,130 @@ function ending(){
   show(`<div class="center-screen ending"><div class="dialog"><span class="eyebrow">MUD BUG IS FREE</span><h2>Some legends<br>run in the family.</h2><p>Chips falls. Beneath the gold and the paint is Grizzly Wolf—Sugar’s own father. The truth lands harder than any bullet. But the badge still means something.</p><p>With the town free and the road quiet, Sugar Wolf rides into the sunset. Mud Bug will remember its sheriff.</p><div class="story-quote">“A town worth saving. A story worth telling.”</div><div class="credits">BIG MONEY RUSTLAS<br>THE FIRST OFFICIAL VIDEO GAME<br><br>You completed all twelve chapters. Return to the trail to find all 36 lost badges and set new records.</div><div class="button-row">${btn('Back to the trail','chapters','primary')}${btn('Credits','credits')}</div></div></div>`,'ending');
 }
 function credits(){
-  show(`<div class="center-screen"><div class="dialog"><span class="eyebrow">THE FIRST OFFICIAL VIDEO GAME</span><h2>Big Money Rustlas</h2><p>Sugar Wolf’s story, from the dusty road to the last showdown in Mud Bug.</p><div class="credits-studio"><img src="${ASSETS.studio}" alt="CREASO·NORSE" width="444" height="90"></div><div class="credits">A CREASO·NORSE GAME<br><br>FEATURING<br>Sugar Wolf · Big Baby Chips · Dirty Sanchez<br>Raw Stank · Dusty Poot · Tank · Hack Benjamin<br><br>BASED ON BIG MONEY RUSTLAS<br>Licensed title and fictional characters.<br>Original poster styling, illustrated worlds, and character animation.<br>Sugar Wolf · Shaggy 2 Dope<br>Big Baby Chips · Violent J<br>Hack Benjamin · Jumpsteady<br>Other characters use original covered-face designs.<br>Original sound effects and the supplied Big Money Rustlas theme.<br>Rye typeface © Sorkin Type Co · SIL Open Font License.<br>48 frontier secrets, movie callbacks, and original encounters.<br><br>GAME EDITION<br>Twelve-chapter campaign · Version 3.2.0<br><br>Thanks for riding with us.</div><div class="button-row">${btn('Main menu','home','primary')}${btn('Replay intro','intro')}${save.beaten?btn('Chapter select','chapters'):''}</div></div></div>`,'credits');
+  show(`<div class="center-screen"><div class="dialog"><span class="eyebrow">THE FIRST OFFICIAL VIDEO GAME</span><h2>Big Money Rustlas</h2><p>Sugar Wolf’s story, from the dusty road to the last showdown in Mud Bug.</p><div class="credits-studio"><img src="${ASSETS.studio}" alt="CREASO·NORSE" width="444" height="90"></div><div class="credits">A CREASO·NORSE GAME<br><br>FEATURING<br>Sugar Wolf · Big Baby Chips · Dirty Sanchez<br>Raw Stank · Dusty Poot · Tank · Hack Benjamin<br><br>BASED ON BIG MONEY RUSTLAS<br>Licensed title and fictional characters.<br>Original poster styling, illustrated worlds, and character animation.<br>Sugar Wolf · Shaggy 2 Dope<br>Big Baby Chips · Violent J<br>Hack Benjamin · Jumpsteady<br>Other characters use original covered-face designs.<br>Original sound effects and the supplied Big Money Rustlas theme.<br>Rye typeface © Sorkin Type Co · SIL Open Font License.<br>60 frontier secrets, movie callbacks, and original encounters.<br><br>GAME EDITION<br>Twelve-chapter campaign · Version 3.3.0<br><br>Thanks for riding with us.</div><div class="button-row">${btn('Main menu','home','primary')}${btn('Replay intro','intro')}${save.beaten?btn('Chapter select','chapters'):''}</div></div></div>`,'credits');
 }
+const deckFaces=['prop_chicken','prop_barrel','prop_axe','prop_jar','prop_spurs','prop_piano',
+  'prop_coffin','prop_shovel','prop_revolver','prop_glove','prop_population','prop_watch'];
+const artCanvas=(id,css='')=>`<canvas class="${css}" data-item-art="${id}" width="160" height="120" aria-hidden="true"></canvas>`;
+const deckFace=(card,found)=>found
+  ?`<span class="evidence ${'♦♥'.includes(card.card[1])?'ruby':''}"><b>${card.card}</b>${artCanvas(deckFaces[card.chapter-1])}<b>${card.card}</b></span>`
+  :artCanvas('trail_card','card-back');
+
+let aceRun=0;
 function journal(){
-  const all=save.secrets.length===SECRETS.length;
-  show(`<div class="panel-screen">${header('THE THINGS THIS TOWN DOESN’T ADVERTISE',all?'Tumbleweed Marshal.':'The trail gets weird.',`${save.secrets.length} / ${SECRETS.length} secrets discovered. Each new discovery earns 15 gold.`,balance())}${all?'<div class="guide-note">The Tumbleweed Council has granted you its highest honor. A gold star follows your sheriff on every future ride.</div>':''}<div class="journal-grid">${SECRETS.map((s,i)=>{const found=save.secrets.includes(s.id);return `<article class="journal-entry ${found?'found':''}"><span class="eyebrow">${String(i+1).padStart(2,'0')} / CHAPTER ${s.chapter} ${found?'· DISCOVERED':''}</span><h3>${found?s.name:'Unknown business'}</h3><p>${found?s.text:s.clue}</p><small>${found?'✓ 15 GOLD CLAIMED':s.action==='slap'?'TRY A SLAP':s.action==='down'?'HOLD DOWN TO BOW':'E / INSPECT'}</small></article>`;}).join('')}</div><div class="panel-footer"><span>ORIGINAL NONSENSE, FOUND IN THE WILD.</span>${btn('Back',`back:${menuReturn}`,'primary')}</div></div>`,'journal');
+  aceRun=0;
+  const count=deckCount(save.secrets),marshal=marshalEarned(save.secrets);
+  const entries=SECRETS.filter(s=>!s.card);
+  const playing=menuReturn==='paused'&&game;
+  const focus=playing?game.chapter:save.run?.chapter||save.unlocked;
+  const index=DECK.findIndex(s=>s.chapter===focus);
+  const intro=count===DECK.length?'Gold chip dodge unlocked. Read the first letter of each title in order. Follow the message from left to right.':
+    'A poker game cost Mud Bug its deed. Find a red card on every trail to catch Chips cheating.';
+  show(`<div class="panel-screen ledger">
+    <div class="book-head"><div><span class="eyebrow">TRAIL SECRETS · ${save.secrets.length} / ${SECRETS.length} DISCOVERED</span>
+      <h2>Chips’ Crooked Deck</h2></div>${btn(playing?'← Pause':'← Back','back:'+menuReturn,'secondary')}</div>
+    <div class="poker-felt">
+      <div class="poker-intro">${artCanvas('trail_chip','gold-chip')}<div><strong>${count} / 12 cards</strong><p>${intro}</p></div>
+      ${btn('Hack’s Double Deal →','tables','primary')}</div>
+      <div class="evidence-grid">${DECK.map((s,i)=>{
+        const found=save.secrets.includes(s.id);
+        return `<button data-action="clue:${i}" aria-pressed="${i===index}" aria-label="Chapter ${s.chapter}, ${found?s.name:'card clue'}">
+          ${deckFace(s,found)}<span>CH. ${String(s.chapter).padStart(2,'0')}</span></button>`;
+      }).join('')}</div>
+      <div id="evidence-note" aria-live="polite"></div>
+    </div>
+    <div class="book-head"><div><span class="eyebrow">THE TUMBLEWEED COUNCIL · ${save.secrets.length-count} / ${entries.length}</span>
+    <h2>${marshal?'Tumbleweed Marshal':'Trail secrets'}</h2></div><p>${marshal?'Your Marshal star follows you on every ride.':'Find the original 48 secrets to earn your Marshal star. Each discovery pays 15 gold.'}</p></div>
+    <div class="journal-grid">${entries.map((s,i)=>{
+      const found=save.secrets.includes(s.id);
+      return `<article class="journal-entry ${found?'found':''}"><span class="eyebrow">${String(i+1).padStart(2,'0')} / CHAPTER ${s.chapter} ${found?'· DISCOVERED':''}</span><h3>${found?s.name:'Unknown business'}</h3><p>${found?s.text:s.clue}</p><small>${found?'✓ 15 GOLD CLAIMED':s.action==='slap'?'TRY A SLAP':s.action==='down'?'HOLD DOWN TO BOW':'E / INSPECT'}</small></article>`;
+    }).join('')}</div><div class="panel-footer">${balance()}${btn('Back','back:'+menuReturn,'primary')}</div></div>`,'journal');
+  showClue(index);
+}
+
+function showClue(index,tapped=false){
+  const s=DECK[index];
+  if(!s||mode!=='journal')return;
+  const found=save.secrets.includes(s.id);
+  for(const [i,b] of $('menu').querySelectorAll('.evidence-grid button').entries())b.setAttribute('aria-pressed',i===index);
+  if(tapped&&deckCount(save.secrets)===DECK.length){
+    // Follow the title acrostic. Count the four aces from left to right.
+    aceRun=s.card[0]==='A'&&index===8+aceRun?aceRun+1:index===8?1:0;
+    if(aceRun===4){
+      aceRun=0;
+      audio.sfx('deal-match');
+      $('evidence-note').innerHTML=`<div><span class="eyebrow">★ SECRET HAND · 5 OF A KIND</span><h3>Hack’s fifth ace</h3></div>
+        <p>Hack lifts the bread. “That’s mustard, Sheriff.” The chicken pecks the stain. A second ace of hearts slides out. Chips folds the whole damn town.</p>
+        <span class="fifth-ace" aria-label="A second ace of hearts">A♥</span>`;
+      return;
+    }
+  }
+  $('evidence-note').innerHTML=`<div><span class="eyebrow">CH. ${s.chapter} · ${CHAPTERS[s.chapter-1].name}</span>
+    <h3>${found?s.name:'Where to look'}</h3></div><p>${found?s.text:s.clue}</p>`;
+}
+
+let currentDeal=null,missTimer=0;
+function tables(){
+  const count=deckCount(save.secrets);
+  show(`<div class="panel-screen ledger"><div class="book-head">
+    <div><span class="eyebrow">HATCHETMAN SALOON · ${count} / 12 CARDS</span><h2>Hack’s Double Deal</h2></div>
+    ${btn('← Deck','journal','secondary')}</div>
+    <div class="poker-felt table-select"><p>Hack’s dealing doubles. Turn over two cards at a time and match every pair. The first win at each table pays gold. Play again for a lower turn count.</p>
+    <div class="table-list">${TABLES.map((t,i)=>{
+      const locked=count<t.need,best=save.deals[t.id];
+      return `<article>${artCanvas(['prop_chicken','prop_barrel','trail_chip'][i])}
+        <h3>${t.name}</h3><p>${t.pairs} pairs · ${best?'Best '+best+' turns':'+'+t.reward+' gold'}</p>
+        ${btn(locked?'Find '+t.need+(t.need===1?' card':' cards'):'Deal me in','deal:'+t.id,'primary',locked?'disabled':'')}</article>`;
+    }).join('')}</div>
+    <p>${count?'Play for free. Your trail checkpoint stays put.':'Find your first red card to open the lunch table. Tap a card in the deck for a clue.'}</p></div>
+    <div class="button-row">${btn('Back to the deck','journal','secondary')}${btn(menuReturn==='paused'?'Back to pause':'Main menu','back:'+menuReturn,'text-button')}</div></div>`,'tables');
+}
+function dealCards(id){
+  const d=makeDeal(save,id);
+  if(!d)return;
+  show(`<div class="deal-screen"><div class="deal-wrap">
+    <div class="deal-head">${btn('← Tables','tables','secondary')}<div><span>HACK’S DOUBLE DEAL</span><h3>${d.table.name}</h3></div>
+      <strong id="turn-count" aria-live="polite"></strong></div>
+    <div class="match-table table-${d.table.pairs}">${d.cards.map((face,i)=>
+      `<button data-action="flip:${i}">${artCanvas('trail_card','card-back')}${artCanvas(face,'pair-face')}</button>`
+    ).join('')}</div>
+    <div class="dealer-note" id="dealer-note" role="status"></div></div></div>`,'deal');
+  currentDeal=d;paintDeal('Turn two cards. Match every pair.');
+}
+function paintDeal(line){
+  const d=currentDeal;
+  $('turn-count').innerHTML=d.matched.size/2+' / '+d.table.pairs+' PAIRS<br>'+d.turns+(d.turns===1?' TURN':' TURNS');
+  $('dealer-note').textContent=line;
+  for(const [i,b] of $('menu').querySelectorAll('.match-table button').entries()){
+    const hit=d.matched.has(i),up=d.up.includes(i)||hit;
+    b.classList.toggle('up',up);b.classList.toggle('paired',hit);
+    b.disabled=hit;
+    b.setAttribute('aria-label','Card '+(i+1)+(up?', '+d.cards[i].split('_')[1]:' face down')+(hit?', matched':''));
+  }
+}
+function flip(i){
+  const d=currentDeal;
+  if(!d||mode!=='deal')return;
+  const result=turnCard(d,i);
+  if(!result)return;
+  audio.sfx(result==='match'||result==='win'?'deal-match':'deal-flip');
+  paintDeal(({first:'Pick the matching card.',match:'A pair! Keep going.',miss:'No pair. Remember those two.',win:'Clean sweep!'})[result]);
+  if(result==='miss'){
+    missTimer=setTimeout(()=>{
+      if(currentDeal===d){clearMiss(d);paintDeal('Try another pair.');}
+    },870);
+  }else if(result==='win'){
+    const {best,record,gold}=bankDeal(save,d);
+    persist();
+    $('menu').querySelector('.deal-head button').disabled=true;
+    $('dealer-note').innerHTML=`<div class="deal-won"><span class="eyebrow">TABLE CLEARED · ${record?'NEW BEST':'BEST'} ${best} TURNS</span>
+      <h3>${gold?'+'+gold+' gold':'That’s a clean sweep.'}</h3>
+      <p>${d.table.quip}</p><div class="button-row">${btn('Play again','deal:'+d.table.id,'primary')}${btn('Tables','tables')}</div></div>`;
+    $('dealer-note').querySelector('button').focus();
+  }else if(result==='match'){
+    const buttons=[...$('menu').querySelectorAll('.match-table button')];
+    (buttons.slice(i+1).find(b=>!b.disabled)||buttons.find(b=>!b.disabled))?.focus({preventScroll:true});
+  }
 }
 function bountyStrip(chapter,run=null){
   return `<div class="bounty-strip">${BOUNTIES.filter(b=>b.chapter===chapter).map(b=>{
@@ -184,8 +308,16 @@ function bounties(){
 }
 function back(where){if(where==='paused'&&game)pause();else if(where==='chapters')chapters();else if(where==='results'&&game?.result)results(game.result);else home();}
 function action(value){
-  const [name,arg]=value.split(':');audio.init();audio.sfx('click');
-  if(name==='rematches')rematches();else if(name==='rematch')start(Number(arg),false,true);else if(name==='intro')intro();else if(name==='skip-intro')home();
+  const [name,arg]=value.split(':');audio.init();
+  if(name==='flip'){flip(Number(arg));return;}
+  audio.sfx('click');
+  if(name==='clue'){
+    showClue(Number(arg),true);
+    $('evidence-note')?.scrollIntoView({block:'nearest'});
+  }else if(name==='tables')tables();
+  else if(name==='deal')dealCards(arg);
+  else if(name==='journal'&&mode==='tables')journal();
+  else if(name==='rematches')rematches();else if(name==='rematch')start(Number(arg),false,true);else if(name==='intro')intro();else if(name==='skip-intro')home();
   else if(name==='continue'){if(save.run)start(save.run.chapter,true);else story(save.beaten?1:save.unlocked);}
   else if(name==='home')home();else if(name==='chapters')chapters();else if(name==='chapter')story(Number(arg));else if(name==='start')start(Number(arg));
   else if(name==='resume')resume();else if(name==='restart')show(`<div class="center-screen"><div class="dialog"><span class="eyebrow">A FRESH RUN</span><h2>Ride this trail again?</h2><p>This restarts the current chapter. Your banked gold, upgrades, and discovered secrets stay with you.</p><div class="button-row">${btn('Keep riding','resume','primary')}${btn('Restart chapter','restart-confirm')}</div></div></div>`,'restart');else if(name==='restart-confirm')start(game.chapter);else if(name==='quit'){saveRun();home();}
@@ -219,6 +351,11 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||(e.code==='KeyP'&&mode==='playing')){
     if(e.repeat)return;e.preventDefault();goBack();return;
   }
+  if(mode==='deal'&&e.code.startsWith('Arrow')){
+    e.preventDefault();
+    moveDealFocus(e.code);
+    return;
+  }
   if(mode!=='playing')return;if(gameKeys.has(e.code))e.preventDefault();
   if(!keys.has(e.code)&&keyActions[e.code])edges[keyActions[e.code]]=true;keys.add(e.code);
 });
@@ -232,6 +369,8 @@ function goBack(){
   if(mode==='playing'||mode==='restart')pause();
   else if(mode==='paused')resume();
   else if(mode==='rematch-result')rematches();
+  else if(mode==='deal')tables();
+  else if(mode==='tables')journal();
   else if(['settings','guide','shop','journal','bounties'].includes(mode))back(menuReturn);
   else if(mode!=='home'&&mode!=='loading')home();
 }
@@ -270,12 +409,40 @@ function readInput(){
   for(const k of Object.keys(edges))delete edges[k];return input;
 }
 let menuPadStamp=0,menuPadDown=false;
+function moveDealFocus(direction){
+  if(!currentDeal||currentDeal.complete)return;
+  const grid=$('menu').querySelector('.match-table');
+  const list=[...grid.querySelectorAll('button')];
+  const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const delta={ArrowUp:-cols,ArrowDown:cols,ArrowLeft:-1,ArrowRight:1}[direction];
+  const i=list.indexOf(document.activeElement);
+  if(i<0){list.find(b=>!b.disabled)?.focus();return;}
+  const vertical=Math.abs(delta)>1;
+  const rows=list.length/cols;
+  for(let step=1;step<=(vertical?rows:cols);step++){
+    const next=vertical?(i+list.length+step*delta)%list.length:
+      i-i%cols+(i%cols+cols+step*delta)%cols;
+    if(next!==i&&!list[next].disabled){list[next].focus();return;}
+  }
+  // The last two cards can be in different rows and columns.
+  for(let step=1;step<list.length;step++){
+    const next=(i+list.length+step*Math.sign(delta))%list.length;
+    if(!list[next].disabled){list[next].focus();return;}
+  }
+}
 function pollMenuPad(now){
   const pad=[...(navigator.getGamepads?.()||[])].find(p=>p?.connected);if(!pad){menuPadDown=false;return;}
   const a=pad.buttons[0]?.pressed,b=pad.buttons[1]?.pressed,start=pad.buttons[9]?.pressed;
   if((a||b||start)&&!menuPadDown){if(start&&mode==='paused')resume();else if(b)goBack();else if(a)document.activeElement?.click();}menuPadDown=!!(a||b||start);previousPad[9]=!!start;
   const dir=(pad.buttons[13]?.pressed||pad.buttons[15]?.pressed||pad.axes[1]>.6||pad.axes[0]>.6?1:0)-(pad.buttons[12]?.pressed||pad.buttons[14]?.pressed||pad.axes[1]<-.6||pad.axes[0]<-.6?1:0);
-  if(dir&&now-menuPadStamp>220){menuPadStamp=now;const list=[...$('menu').querySelectorAll('button:not(:disabled),select,input[type=range]')];if(list.length){const i=list.indexOf(document.activeElement);list[(i+dir+list.length)%list.length].focus();}}
+  if(dir&&now-menuPadStamp>220){
+    menuPadStamp=now;
+    if(mode==='deal'&&!currentDeal?.complete){
+      const vertical=pad.buttons[12]?.pressed||pad.buttons[13]?.pressed||Math.abs(pad.axes[1])>.6;
+      moveDealFocus(vertical?(dir>0?'ArrowDown':'ArrowUp'):(dir>0?'ArrowRight':'ArrowLeft'));
+      return;
+    }
+    const list=[...$('menu').querySelectorAll('button:not(:disabled),select,input[type=range]')];if(list.length){const i=list.indexOf(document.activeElement);list[(i+dir+list.length)%list.length].focus();}}
 }
 
 function updateHud(){
@@ -342,6 +509,7 @@ function updateHud(){
 function processEvents(){
   for(const e of game.events){
     audio.sfx(e.type,e);
+    if(e.type==='obstacle-blast')game.impact(e.x,e.y,e.kind);
     if(e.type==='checkpoint'){
       saveRun();const trail=game.trailStatus();
       toast(e.retry?e.message:'Well '+trail.reached+'/'+trail.total+' · Saved · Health and ammo full',1400);
@@ -355,7 +523,17 @@ function processEvents(){
       $('hint').classList.toggle('discovery',!!e.text);
       $('hint').textContent=hintText(e.text||game.lastSign);
     }
-    if(e.type==='secret'){if(!save.secrets.includes(e.id)){save.secrets.push(e.id);save.coins+=15;persist();}toast(`${e.name} · +15 gold. ${e.text}`,7000);siteReport('secret');}
+    if(e.type==='secret'&&claimDiscovery(save,e.id)){
+      game.marshal=marshalEarned(save.secrets);
+      const count=deckCount(save.secrets);
+      game.goldSpur=count===DECK.length;
+      saveRun();
+      if(e.card){
+        const reward=game.goldSpur?' · Gold chip dodge unlocked':TABLES.some(t=>t.need===count)?' · New table in Trail secrets':'';
+        toast(`${e.card} · ${e.name} · ${count}/12 · +15 gold${reward}`,3400);
+      }else toast(`${e.name} · +15 gold. ${e.text}`,7000);
+      siteReport('secret');
+    }
     if(e.type==='noon-ready')toast('HIGH NOON READY · Q / RB / tap the gold button');
     if(e.type==='high-noon')toast(`HIGH NOON · ${game.items.noon?'Seven':'Five'} seconds. Make them count.`,2000);
     if(e.type==='relic')toast(`Lost sheriff badge · ${game.relics} of 3 recovered`);
@@ -381,7 +559,7 @@ function shadow(x,y,w){ctx.fillStyle='#160d0844';ctx.beginPath();ctx.ellipse(x,y
 function text(s,x,y,size=12,color='#f8e1ad',align='center',font='Arial'){ctx.font=`bold ${size}px ${font}`;ctx.textAlign=align;ctx.fillStyle=color;ctx.shadowColor='#100b09';ctx.shadowBlur=4;ctx.fillText(s,x,y);ctx.shadowBlur=0;}
 function drawStar(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fill();}
 function drawPlatforms(g){
-  const w=g.world;const row=g.world.def.training?2:w.def.bg==='bg_saloon'?1:w.def.bg==='bg_hideout'?3:w.def.bg==='bg_town'?1:0;
+  const w=g.world;const row=g.world.def.training?2:w.def.bg==='bg_hideout'?3:w.def.ground==='ground_wood'?1:0;
   for(const p of w.platforms){
     if(p.x+p.w<g.cam-60||p.x>g.cam+g.viewWidth+60)continue;
     const name='terrain'+(row*2+(p.oneWay?1:0)),im=scenery.tiles[name];
@@ -396,11 +574,26 @@ function drawPlatforms(g){
 function drawWell(x,y,active){shadow(x,y,53);sprite(active?'prop_well_lit':'prop_well',x,y+4,166);}
 
 // Transparent glazes keep the same landmarks recognizable from noon to night.
-const trailLight=['#672e0a33','#4a192844','#170e2999','#4d161a66','#1c102f88','#551b1555',
-  '#280e2766','#11182b9c','#1d0e2966','#3e61473b','#7f270f55','#190e2499'];
+const trailLight=['#672e0a33','#4a192844','#170e2999','#4d161a66','#19092552','#551b1555',
+  '#280e2766','#15162e4a','#1d0e2966','#3e61473b','#7f270f55','#190e2499'];
 function drawWorld(g){
   const w=g.world,t=g.time,bg=scenery.backgrounds[w.def.bg],motion=effectsEnabled();ctx.fillStyle='#19120e';ctx.fillRect(0,0,sceneWidth,HEIGHT);
-  if(bg){const bh=HEIGHT,bw=bg.width/bg.height*bh,off=-(g.cam*.23)%bw;for(let x=off-bw;x<sceneWidth;x+=bw)ctx.drawImage(bg,x,0,bw,bh);}
+  if(bg&&(w.def.bg==='bg_burial'||w.def.bg==='bg_cellar')){
+    // The vault and the chapel are landmarks. Pan across a single print.
+    const bw=Math.max(HEIGHT*bg.width/bg.height,sceneWidth*1.095);
+    const bh=Math.max(HEIGHT,bw/1.85);
+    const position=clamp(g.cam/Math.max(1,w.length-g.viewWidth),0,1);
+    ctx.drawImage(bg,-(bw-sceneWidth)*position,(HEIGHT-bh)*.56,bw,bh);
+  }else if(bg){
+    const bh=HEIGHT,bw=bg.width/bg.height*bh;
+    const offset=g.cam*.23;
+    // Mirrored edges prevent a visible jump in the skyline as the camera scrolls.
+    for(let i=Math.floor(offset/bw);i*bw-offset<sceneWidth;i++){
+      const x=Math.floor(i*bw-offset);
+      ctx.save();ctx.translate(x+(i%2?bw:0),0);if(i%2)ctx.scale(-1,1);
+      ctx.drawImage(bg,0,0,bw+1,bh);ctx.restore();
+    }
+  }
   ctx.fillStyle=trailLight[g.chapter-1];ctx.fillRect(0,0,sceneWidth,HEIGHT);
   if(g.chapter===8||g.chapter===10||g.chapter===12){
     const drift=motion?g.time*18:0;
@@ -417,6 +610,7 @@ function drawWorld(g){
   drawPlatforms(g);
   drawLivingTrail(g,motion);
   drawSecrets(g);
+  drawObstacles(g,motion);
   drawStashes(g,motion);
   for(const c of w.checkpoints){
     if(c.x<g.cam-90||c.x>g.cam+g.viewWidth+90)continue;
@@ -539,12 +733,19 @@ function drawWorld(g){
     ctx.save();ctx.globalAlpha=.65;ctx.strokeStyle='#ffe1a0';ctx.lineWidth=3;
     for(const dy of [-20,0,20]){ctx.beginPath();ctx.moveTo(tip+p.dir*5,p.y+20+dy);ctx.lineTo(tip+p.dir*18,p.y+20+dy*1.35);ctx.stroke();}ctx.restore();
   }
-  if(save.secrets.length===SECRETS.length){drawStar(p.x+p.w/2,p.y-41+Math.sin(t*3)*4,10,'#f8db86');}
+  if(g.marshal){drawStar(p.x+p.w/2,p.y-41+Math.sin(t*3)*4,10,'#f8db86');}
+  if(g.goldSpur&&p.roll>0){
+    const trail=motion?3:1;
+    for(let i=0;i<trail;i++){
+      const d=(i+1)*23;
+      sprite('trail_chip',p.x+21-p.dir*d,feet-6-Math.sin(p.roll*12+i)*10,23-i*3,false,1-i*.25);
+    }
+  }
   if(g.shield){ctx.strokeStyle='#c8dfa77a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x+p.w/2,p.y+p.h/2,38,60,0,0,7);ctx.stroke();}
   for(const q of g.particles){ctx.globalAlpha=clamp(q.life/q.max,0,1);ctx.fillStyle=q.color;ctx.fillRect(q.x-q.r/2,q.y-q.r/2,q.r,q.r);}ctx.globalAlpha=1;
   if(motion)for(const hit of g.impacts){
     const progress=1-hit.life/.22;ctx.save();ctx.translate(hit.x,hit.y);ctx.globalAlpha=1-progress;ctx.strokeStyle=hit.kind==='parry'?'#c9f8db':hit.kind==='guard'?'#b4d2ff':'#ffe6ac';ctx.lineWidth=3*(1-progress)+1;
-    const radius=12+progress*38;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
+    const radius=12+progress*(hit.kind==='keg'?134:hit.kind==='anvil'?60:38);ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
     for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*(radius+5),Math.sin(a)*(radius+5));ctx.lineTo(Math.cos(a)*(radius+17),Math.sin(a)*(radius+17));ctx.stroke();}ctx.restore();
   }
   for(const f of g.texts){ctx.globalAlpha=Math.min(1,f.life*2);text(f.text,f.x,f.y,12,f.color);}ctx.globalAlpha=1;ctx.restore();
@@ -611,9 +812,100 @@ loadAssets().catch(error=>{
   console.error('The game could not start.',error);
 });
 
+function dangerTag(line,x,y){
+  ctx.font='bold 17px Arial';
+  const w=ctx.measureText(line).width/2+10;
+  ctx.fillStyle='#27140df5';ctx.strokeStyle='#ffbc50';ctx.lineWidth=1.5;
+  ctx.fillRect(x-w,y-20,w*2,28);ctx.strokeRect(x-w,y-20,w*2,28);
+  text(line,x,y,17,'#ffdc85');
+}
+
+function drawObstacles(g,motion){
+  for(const o of g.obstacles){
+    if(o.phase==='cleared'||o.x>g.cam+g.viewWidth+170||o.x+o.w<g.cam-170)continue;
+    const x=o.x+o.w/2,y=o.y+o.h/2,warning=o.phase==='warning';
+    const left=o.duration?o.timer/o.duration:0;
+    const oscillation=motion?Math.sin(g.time*16):0;
+    ctx.save();
+    shadow(x,FLOOR,o.w*.58);
+    if(o.kind==='keg'&&o.phase==='fuse'){
+      ctx.beginPath();ctx.arc(x,y,o.radius,0,Math.PI*2);
+      ctx.fillStyle='rgba(238,50,5,'+(.13+.04*oscillation)+')';ctx.fill();
+      ctx.lineWidth=4;ctx.strokeStyle='#db3d1b';ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,o.radius,-Math.PI/2,Math.PI*(left*2-.5));
+      ctx.strokeStyle='#ffda6b';ctx.stroke();
+      dangerTag('SLAP FUSE',x,o.y-40);
+      drawStar(x+3,o.y,10+oscillation*2,'#fff3aa');
+    }
+    if(o.kind==='anvil'){
+      if(o.phase!=='falling'){
+        ctx.lineWidth=6;ctx.strokeStyle='#382012';ctx.beginPath();
+        ctx.moveTo(x,-80);ctx.lineTo(x,o.y+12);ctx.stroke();
+        ctx.lineWidth=3;ctx.strokeStyle='#a16f35';ctx.setLineDash([6,2]);ctx.stroke();ctx.setLineDash([]);
+      }
+      if(warning||o.phase==='falling'){
+        ctx.fillStyle='#ef231f35';ctx.fillRect(o.x,o.y+o.h,o.w,FLOOR-o.y-o.h);
+        ctx.strokeStyle='#ffe595';ctx.lineWidth=2;ctx.setLineDash([9,8]);ctx.beginPath();
+        for(const edge of [o.x,o.x+o.w]){
+          ctx.moveTo(edge,o.y+o.h);ctx.lineTo(edge,FLOOR);
+        }
+        ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='#9f2011';ctx.fillRect(o.x-8,FLOOR-10,o.w+16,16);
+        ctx.beginPath();ctx.strokeStyle='#ffce5d';ctx.lineWidth=6;
+        for(let i=0;i<=o.w;i+=14){ctx.moveTo(o.x+i-4,FLOOR+4);ctx.lineTo(o.x+i+5,FLOOR-8);}
+        ctx.stroke();
+        if(warning){
+          dangerTag('ANVIL ↓',x,FLOOR-121);
+          ctx.fillStyle='#ffd75d';ctx.fillRect(o.x,FLOOR-110,o.w*left,4);
+        }
+      }
+    }
+    if(o.kind==='wheel'){
+      if(warning){
+        dangerTag('SLAP BACK',x,o.y-24);
+        for(let i=0;i<3;i++){
+          const a=x+o.dir*(48+16*i+oscillation*4);
+          ctx.beginPath();ctx.moveTo(a,y-12);ctx.lineTo(a+o.dir*10,y);ctx.lineTo(a,y+12);
+          ctx.lineWidth=8;ctx.strokeStyle='#511c0e';ctx.stroke();
+          ctx.lineWidth=4;ctx.strokeStyle='#ffcd54';ctx.stroke();
+        }
+      }
+      if(o.phase==='returned'){
+        ctx.strokeStyle='#a3ffce';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,o.w*.53,0,2*Math.PI);ctx.stroke();
+        if(motion)for(let i=-1;i<=1;i++){
+          ctx.fillStyle='#98ffcc99';ctx.fillRect(x-o.dir*39,y+i*14,-o.dir*(i?42:68),3);
+        }
+      }
+    }
+    ctx.translate(x,y);
+    if(o.kind==='wheel'&&motion)ctx.rotate(o.angle);
+    ctx.drawImage(spriteViews['trail_'+o.kind],-o.w/2,-o.h/2,o.w,o.h);
+    ctx.restore();
+  }
+}
+
+function drawEvidence(s,g){
+  const motion=effectsEnabled();
+  const lift=motion?Math.sin(g.time*3+s.x)*5:0;
+  ctx.translate(0,-39+(s.found?0:lift));ctx.rotate(s.found?.08:-.12);
+  if(!s.found){
+    ctx.shadowColor='#ffbe43';ctx.shadowBlur=12;
+    sprite('trail_card',0,32,64);
+    ctx.shadowBlur=0;
+    drawStar(24,-31,7,'#fff3a6');
+    return;
+  }
+  if(motion&&s.fx>3.7)ctx.scale(.1+.9*(4-s.fx)/.3,1);
+  ctx.fillStyle='#ffedc2';ctx.fillRect(-21,-30,42,60);
+  ctx.strokeStyle='#753415';ctx.lineWidth=2;ctx.strokeRect(-21,-30,42,60);
+  const ink='♥♦'.includes(s.card[1])?'#9b1c13':'#271a11';
+  text(s.card[0],0,-5,20,ink,'center','Rye');text(s.card[1],0,21,26,ink,'center','Georgia');
+}
+
 function drawSecrets(g){
   for(const s of g.secrets){
     if(s.x<g.cam-80||s.x>g.cam+g.viewWidth+80)continue;ctx.save();ctx.translate(s.x,s.y);
+    if(s.kind==='deck'){drawEvidence(s,g);ctx.restore();continue;}
     if(s.kind==='hack'){sprite(s.found?'hack_tip':'hack_idle',0,0,133,g.player.x<s.x);text('HACK BENJAMIN',0,-150,10,'#e8cf96');}
     else{const name=({paper:'sign',crate:'stash',jail:'coffin'})[s.kind]||s.kind;
       const size=({bucket:42,cactus:80,hitch:85,barrel:67,population:124,sign:89,pot:45,hat:57,piano:96,jar:40,chair:88,bell:100,chicken:45,rock:37,coffin:98,cards:40,watch:42,rope:44,shovel:90,stash:51})[name]||60;
@@ -655,7 +947,7 @@ function drawLivingTrail(g,motion){
       ctx.translate(0,75);ctx.drawImage(scenery.lanternGlow,-96,-93,192,192);
       sprite('prop_lantern',0,30,67);ctx.restore();
     }
-  }else if(!woods){
+  }else if(!woods&&g.world.def.bg!=='bg_cellar'){
     const first=Math.floor(g.cam/850);
     for(let i=first;i<=Math.ceil((g.cam+g.viewWidth)/850);i++){
       const x=i*850+(t*23+i*157)%700,ground=surfaceBelow(g,x,FLOOR);

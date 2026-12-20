@@ -175,3 +175,100 @@ html,body{width:100%;height:100%;overscroll-behavior:none}#app{touch-action:mani
   .pause-menu{margin-top:16px}
   .pause-layout{gap:20px}
 }
+
+/* Chips' evidence book and Hack's saloon tables. */
+.ledger{padding:clamp(16px,3vw,44px) clamp(14px,4vw,64px)}
+.book-head,.deal-head,.poker-intro,#evidence-note{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.book-head h2{margin-top:6px;font:normal clamp(23px,3.1vw,46px)/1.15 var(--western);letter-spacing:-.03em}
+.book-head button,.poker-intro button,.deal-head button{flex-shrink:0}
+.book-head p{max-width:36ch;font-size:14px}
+.poker-felt,.deal-screen{
+  --gold:#f9cb75;--cream:#fff0cc;--muted:#fae6b9;--line:#d7a65477;color:var(--cream);
+  background:repeating-linear-gradient(35deg,#0000000a 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 20%,#1b594a,#0b332d 75%,#081f1b);
+}
+.poker-felt{border:5px ridge #99592c;outline:1px solid #c99d5b;outline-offset:-9px;box-shadow:inset 0 0 28px #130e0caa,0 5px 12px #3d1a0733;margin:22px 0 28px;padding:clamp(18px,2.3vw,40px)}
+.poker-intro{justify-content:flex-start}
+.poker-intro button{margin-left:auto}
+.poker-intro strong{color:var(--gold);font:22px var(--western)}
+.poker-intro p,.table-select p,#evidence-note p{font-size:15px;line-height:1.45}
+.gold-chip{width:88px;margin:0 -8px}
+.evidence-grid,.match-table{display:grid;gap:clamp(5px,.65vw,12px)}
+.evidence-grid{grid-template-columns:repeat(12,minmax(0,1fr));margin:22px auto;width:min(100%,1370px)}
+.evidence-grid button,.match-table button{padding:0;position:relative;aspect-ratio:.74;width:100%;display:grid;place-items:center;border:0;background:transparent;border-radius:7%;box-shadow:0 4px 6px #11060266;overflow:hidden}
+.evidence-grid button{margin-bottom:22px;overflow:visible}
+.evidence-grid button[aria-pressed=true]{outline:2px solid #ffda6f;outline-offset:2px;background:#eabb5133}
+.evidence-grid button:focus-visible,.match-table button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.evidence-grid button>span:last-child{position:absolute;display:block;top:calc(100% + 6px);font:bold 11px Arial;letter-spacing:.06em;color:#f5d59b;white-space:nowrap}
+.evidence-grid button[aria-pressed=true]>span:last-child{color:white}
+.card-back{position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;width:auto;pointer-events:none}
+.evidence,.match-table button.up{color:#291407;background:radial-gradient(#fff5d3,#edcc8c);border:2px solid #603312;box-shadow:inset 0 0 0 2px #fcdf9a,0 3px 6px #0c07037a}
+.evidence{display:grid;position:absolute;inset:1px;place-items:center;border-radius:6%}
+.evidence.ruby{color:#a3190d}
+.evidence b{position:absolute;top:3%;left:7%;font:bold clamp(13px,1.3vw,22px) Georgia,serif}
+.evidence b:last-child{transform:rotate(180deg);inset:auto 7% 3% auto}
+.evidence canvas{width:90%}
+#evidence-note{border-top:1px solid var(--line);padding-top:16px;justify-content:flex-start;min-height:80px}
+#evidence-note>div{flex:0 0 32%}
+#evidence-note h3,.table-list h3,.deal-head h3{font:normal clamp(18px,2vw,28px)/1.1 var(--western);margin-top:4px}
+.table-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px auto}
+.table-list article{border:1px solid var(--line);background:#060a0833;padding:16px;display:flex;align-items:center;flex-direction:column;gap:8px;text-align:center}
+.table-list canvas{width:min(100%,158px)}
+.table-list button{margin-top:auto;padding:15px;min-height:44px}
+.table-list button:disabled{background:#271b14;color:#f2d4a8;box-shadow:none;outline-color:#ab8d5e}
+.deal-screen{min-height:100%;display:grid;place-items:center;position:relative;padding:12px}
+.deal-wrap{width:min(100%,850px);text-align:center}
+.deal-head{gap:6px;padding:0 0 12px}
+.deal-head strong,.deal-head span{font:700 12px/1.4 Arial;letter-spacing:.11em;color:var(--gold)}
+.deal-head strong{text-align:right}
+.deal-head button{padding:12px 16px;min-height:44px}
+.match-table{--cols:3;--rows:2;gap:8px;grid-template-columns:repeat(var(--cols),minmax(44px,1fr));width:min(100%,calc(var(--cols) * 148px),max(calc(var(--cols) * 52px),calc((var(--view-height,100dvh) - 126px) * .72 / var(--rows) * var(--cols))));margin:auto}
+.table-6{--cols:4;--rows:3}
+.table-8{--cols:4;--rows:4}
+.match-table .pair-face,.match-table .up .card-back{display:none}
+.match-table .up .pair-face{display:block;width:100%}
+.match-table .paired.up{opacity:.78;border-color:#7cf3c3;box-shadow:inset 0 0 8px #269b72}
+.match-table .paired:after{content:'✓';position:absolute;right:0;bottom:0;padding:2px 4px;background:#114b39;color:white;border-radius:6px 0 0}
+.dealer-note{min-height:32px;padding-top:12px;color:var(--gold);font-size:15px}
+.deal-won{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#130906db;padding:16px;gap:12px}
+.deal-won p{max-width:42ch}
+.deal-won h3{font:normal clamp(24px,4vw,44px) var(--western);color:var(--cream)}
+@media(max-width:980px){
+  .evidence-grid{grid-template-columns:repeat(6,minmax(0,1fr));max-width:660px}
+  .poker-intro button{padding:13px;min-height:44px}
+  .table-list{gap:8px}.table-list article{padding:12px 7px}
+}
+@media(max-width:640px){
+  .ledger{padding:17px 12px}
+  .book-head{flex-wrap:wrap;gap:9px}
+  .book-head>div{flex:1 1 190px}
+  .book-head button{padding:10px;min-height:44px}
+  .ledger .eyebrow{letter-spacing:.09em}
+  .poker-felt{padding:14px;margin:14px -4px 20px}
+  .poker-intro{display:grid;grid-template-columns:auto 1fr;gap:10px}
+  .gold-chip{width:60px}
+  .poker-intro strong{font-size:17px}
+  .poker-intro button{grid-column:1/-1;width:100%}
+  .poker-intro p,.table-select p,#evidence-note p,.book-head p{font-size:13px}
+  .evidence-grid{gap:9px;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px auto 12px;max-width:360px}
+  .evidence-grid button>span:last-child{font-size:10px}
+  #evidence-note{display:block;padding-top:10px}
+  #evidence-note p{margin-top:6px}
+  .deal-head span{font-size:9px}.deal-head strong{font-size:10px}
+  .deal-head button{font-size:10px;padding:9px}
+  .table-list{grid-template-columns:1fr;margin:12px auto}
+  .table-list article{display:grid;grid-template-columns:54px auto;text-align:left;gap:4px 8px;padding:10px}
+  .table-list canvas{grid-row:span 2}
+  .table-list button{grid-column:1/-1;margin-top:4px;padding:10px}
+}
+@media(max-height:520px) and (min-width:520px){
+  .deal-screen{padding:6px 12px}
+  .deal-head{padding-bottom:6px}.deal-head h3{font-size:18px;margin:0}
+  .deal-head span{display:none}.dealer-note{padding-top:6px;min-height:24px;font-size:13px}
+  .match-table{--cols:6;--rows:1;gap:5px;width:min(100%,calc(var(--cols) * 135px),calc((var(--view-height,100dvh) - 96px)*.72 / var(--rows) * var(--cols)))}
+  .table-6{--rows:2}.table-8{--cols:8;--rows:2}
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduced-motion) .match-table .up .pair-face{animation:deal-in .15s ease-out}
+  @keyframes deal-in{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
+}
+.fifth-ace{display:inline-grid;place-items:center;background:#f8e9ba;border:3px double #803619;box-shadow:1px 3px 7px #0a110aaa;font:700 21px Georgia;color:#ad1b15;transform:rotate(8deg);min-width:48px;min-height:64px;border-radius:5px;margin:7px 8px}

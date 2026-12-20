@@ -41,6 +41,16 @@ Version 3.1.3 follows the visible mobile viewport, including toolbar changes and
 rotation. The member site also reserves a separate, unobstructed game window.
 Sanchez’s training uses the pimp hand; Sugar then learns to draw with his other hand.
 
+NEW IN 3.3
+Find a red playing card in each chapter. Open Trail secrets for a clue and
+turn over your cards to catch Chips cheating. The original 48 secrets still
+earn the Marshal star. Complete the deck for a gold chip dodge trail.
+Hack’s Double Deal opens at 1, 6 and 12 cards. Match pairs for a one-time
+gold prize per table. Replay to improve your best turn count.
+Smash red boards, slap wheels back at the gang and lead enemies under anvils.
+Shoot powder kegs to light the fuse or slap them to disarm them.
+Look for the new saloon cellar and burial ground. See Source/docs/CROOKED_DECK.md.
+
 NEW IN 3.2
 Select Boss rematches to practice any unlocked boss and chase your best time
 on each difficulty. Your campaign checkpoint, gold and rewards stay intact.
@@ -50,7 +60,7 @@ Blue armor blocks ordinary rounds. Strike on green. The progress bar marks wells
 
 FRONTIER EXPANSION
 12 chapters across three acts. Longer roads, more patrols, clearer story progression.
-48 discoveries, 36 gold stashes, 36 optional bounties, 36 lost sheriff badges.
+60 discoveries, 36 gold stashes, 36 optional bounties, 36 lost sheriff badges.
 18 permanent store upgrades. 54 fresh illustrated prop and character frames.
 Six-frame walking cycle, new original masked Foot design, gunfighter Poot and Chips.
 Darker playfields, detailed wells/exits, new pickups, equipment and discovery props.
@@ -72,7 +82,7 @@ Other inherited film-image and soundtrack files remain excluded.
 Rye font uses SIL Open Font License; see Source/fonts/OFL.txt.
 
 VALIDATION
-59 automated checks pass, including an input-only campaign playthrough, all gaps/shelves,
+74 automated checks pass, including an input-only campaign playthrough, all gaps/shelves,
 all discoveries, upgrades, migration, two-hit duel restrictions and audio regressions.
 Browser checks cover sprite crops, audio output/mute/pause, and phone-sized layouts.
 Physical phone/controller testing and subjective listening remain to be done.

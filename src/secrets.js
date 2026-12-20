@@ -59,3 +59,47 @@ const newSecrets=[
  ['return-people',11,6200,594,'population','interact','Population: Hopeful','Read Mud Bug’s last population sign.','The clerk leaves one empty slot on the sign. “For whichever idiot wins,” he says. Fair municipal policy.']
 ];
 for(const [id,chapter,x,y,kind,action,name,clue,text]of newSecrets)SECRETS.push({id,chapter,x,y,kind,action,name,clue,text,effect:kind==='piano'?'notes':kind==='cards'?'paper':'badge'});
+
+// Chips’ crooked deck. The initials spell COUNT THE ACES in chapter order.
+// Append after the legacy discoveries to preserve their journal numbers.
+const crookedDeck=[
+  ['deck-ante',1,'2♣',4195,450,'interact','Chicken Stakes',
+    'Inspect the low ledge just past the second well.',
+    'A seat at the Hatchetman cost a nickel. One fella anted a live chicken. The mayor put up the deed to Mud Bug.'],
+  ['deck-fold',2,'3♥',932,320,'slap','One Bad Fold',
+    'Climb past the barrels and slap the card on the next roof.',
+    'Chips kept raising. Everybody folded except the mayor. Hell, even the chicken was out three bets ago.'],
+  ['deck-trapdoor',3,'4♦',3215,315,'interact','Under the Table',
+    'Follow the deed up one more ledge at the toll depot.',
+    'Chips paid a carpenter to cut a trapdoor under his poker chair. The receipt includes a tiny staircase.'],
+  ['deck-stank',4,'5♠',205,594,'down','Nose Job',
+    'Bow at the town line before the first coin.',
+    'Raw Stank spent the whole game under the floorboards. Every few minutes somebody lifted a boot to check.'],
+  ['deck-signal',5,'6♥',4510,315,'slap','The Foot Signal',
+    'Slap the card in the high rafters past the second well.',
+    'One stomp from the Foot and Stank slipped four cards up through the trapdoor. A second stomp sent the Foot down through it.'],
+  ['deck-cut',6,'7♣',205,594,'interact','The House Cut',
+    'Inspect the card by the saloon entrance before the piano.',
+    'Poot recorded Chips’ winning hand. Four aces. Poot’s cut of Mud Bug was the outhouse. He’s adding a porch.'],
+  ['deck-witness',7,'8♠',7900,320,'interact','Hold That Thought',
+    'Take the highest rafter over the saloon’s back exit.',
+    'The undertaker said, “That’s funny. I threw away an ace.” Tank asked him how tall he was.'],
+  ['deck-grave',8,'9♦',5645,450,'down','Early Retirement',
+    'Bow on the low shelf beneath the last high badge.',
+    'The undertaker’s grave is empty. He’s behind the next stone. “I gave my ace to Hack. You never saw me.”'],
+  ['deck-spades',9,'A♠',205,594,'interact','A Hole in the Story',
+    'Inspect the first card before Tank’s instruction sheet.',
+    'Tank swears he never saw Chips’ ace of spades. He still put a round through the spade from two blocks away.'],
+  ['deck-clubs',10,'A♣',6700,450,'slap','Clubs for Beginners',
+    'Slap the card on the first shelf past the last woodland well.',
+    'Sanchez palms Chips’ ace of clubs. Sugar slaps it out of his hand from across the creek. “Now that’s how you cut a deck.”'],
+  ['deck-diamonds',11,'A♦',5965,315,'interact','Easy Money',
+    'Inspect the far end of the last rooftop above the badge.',
+    'Chips pinned his ace of diamonds to the population sign. He scratched out the number and wrote MINE.'],
+  ['deck-hearts',12,'A♥',205,594,'interact','Show Your Hand',
+    'Inspect the street just before Hack’s lunch break.',
+    'Chips shows the ace of hearts. Hack peels its twin off his sandwich. Five aces. Even the chicken calls bullshit.']
+];
+for(const [id,chapter,card,x,y,action,name,clue,text] of crookedDeck){
+  SECRETS.push({id,chapter,card,x,y,kind:'deck',action,name,clue,text,effect:'deck'});
+}

@@ -19,13 +19,20 @@ Publish the contents of `dist/` for the web edition. The single HTML edition is 
 - Twelve authored chapters, optional elevated routes, three lost badges in each chapter, and checkpoint wells.
 - Four boss fights with attack warnings and recovery windows. Chips has a second, enraged phase.
 - Six-shot revolver, automatic reloads, dodge rolls, variable-height jumping, elastic slaps with matching long-range hits, projectile returns, and an eight-pose pimp-hand atlas plus three supernatural extension/recoil poses.
-- 48 persistent discoveries with original dialogue, film callbacks, a Hack Benjamin cameo, and a completion reward.
+- 60 persistent discoveries with original dialogue, film callbacks, a Hack Benjamin cameo, and a completion reward.
 - 18 permanent upgrades bought using earned gold. Three difficulty settings. Chapter replay, records, journal, save/continue, pause, and credits.
-- Original poster styling throughout: red-and-gold title, weathered paper menus, blue skies, orange desert, matching film costumes, and 20 generated art sheets/backdrops plus the supplied studio logo.
+- Original poster styling throughout: red-and-gold title, weathered paper menus, blue skies, orange desert, matching film costumes, and 23 generated art sheets/backdrops plus the supplied studio logo.
 - The supplied `audio/theme.m4a` as looping gameplay music, 46 original sound assets, and scene ambience.
 - Keyboard, touch controls, and standard gamepad mappings. Reduced screen effects and separate sound/music settings.
 
 The campaign adapts the film into an arcade route. Boss attack patterns, platform routes, side encounters, jokes, and many props are original game inventions. It is not a scene-by-scene recreation.
+
+## New in version 3.3.0
+
+- **Chips’ Crooked Deck** adds a hidden red card to each chapter. Turn the cards over to find out how Chips won the deed. Chapter select marks missing cards. The Trail secrets book has a clue for every card, revealed stories and a puzzle. The original 48 discoveries still earn the Marshal star.
+- **Hack’s Double Deal** opens three matching tables at 1, 6 and 12 cards. First wins pay 25, 50 and 100 gold. Each table keeps your personal best. Play from the main menu or pause without losing your checkpoint.
+- **30 trail hazards** include barricades, runaway wagon wheels, powder kegs and hanging anvils. Each one has a counter in the slap-only chapter or can be avoided. All four boss approaches and arenas stay clear.
+- **Two new landscapes** put the vault under the Hatchetman in chapter 5 and a moonlit boot-shaped weather vane on Burial Road in chapter 8. See the [art and gameplay notes](docs/CROOKED_DECK.md).
 
 ## New in version 3.2.0
 
@@ -102,7 +109,7 @@ The inherited `img/` directory and other files in `audio/` are retained as sourc
 
 ## Validation
 
-59 automated tests cover an input-only playthrough of all twelve chapters with earned upgrades, platform and gap reachability, all 48 secrets, rematch isolation, boss camera framing, quick reloads, close calls, ammunition, parrying, elastic reach and one-hit-per-swing timing, collision, boss patterns, death/checkpoint recovery, save validation, rewards, purchases, stashes, High Noon duration and melee restrictions, bounty persistence, audio file integrity, cue timing, and volume settings. Browser review covers the illustrated title/story screens, gameplay and controls, pause/settings, clean sprite boundaries, and portrait/landscape layouts. Physical controller and real phone testing remain outstanding.
+74 automated tests cover an input-only playthrough of all twelve chapters with earned upgrades, platform and gap reachability, all 60 secrets, hazard counters and checkpoints, matching tables and first-win gold, rematch isolation, boss camera framing, quick reloads, close calls, ammunition, parrying, elastic reach and one-hit-per-swing timing, collision, boss patterns, death/checkpoint recovery, save validation, rewards, purchases, stashes, High Noon duration and melee restrictions, bounty persistence, audio file integrity, cue timing, and volume settings. Browser review covers the illustrated title/story screens, gameplay and controls, pause/settings, clean sprite boundaries, and portrait/landscape layouts. Physical controller and real phone testing remain outstanding.
 
 ## Art and authorization
 
